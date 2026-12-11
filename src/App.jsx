@@ -902,7 +902,10 @@ function App() {
         ${essencialMood}
       `;
     }
-    else if (activeTab === 'INFLUÊNCIA') finalQuery = `Artista: ${referenceInput}. Detalhes: ${userQuery}`;
+    else if (activeTab === 'INFLUÊNCIA') {
+      const genreContext = baseGenre ? `Gênero Base Selecionado: ${baseGenre}. ` : '';
+      finalQuery = `Artista de Referência: ${referenceInput || 'Não especificado'}. ${genreContext}Detalhes adicionais: ${userQuery || 'Nenhum'}`;
+    }
     else if (activeTab === 'DNA ÁUDIO') finalQuery = `Referência: ${selectedFile?.name}. Instruções: ${userQuery}`;
     else if (activeTab === 'INSIGHT VISUAL') finalQuery = `Imagem de Referência: ${imageFile?.name}. Instruções: ${userQuery}`;
     else if (activeTab === 'TRILHA SONORA') {
@@ -1974,14 +1977,72 @@ function App() {
                 <div className="relative">
                   <Search className="absolute left-5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                   <input
-                    className="w-full bg-[#0f0f0f] rounded-2xl py-4 pl-12 pr-6 border border-white/5 text-sm outline-none"
+                    className="w-full bg-[#0f0f0f] rounded-2xl py-4 pl-12 pr-6 border border-white/5 text-sm outline-none focus:ring-1 focus:ring-orange-500/50 transition-all"
                     placeholder="Nome do artista..."
                     value={referenceInput}
                     onChange={(e) => setReferenceInput(e.target.value)}
                   />
                 </div>
+
+                {/* RESUMO DE GÊNEROS SELECIONADOS NA INFLUÊNCIA */}
+                <div className="bg-[#0f0f0f] rounded-2xl p-3.5 border border-white/5 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest">
+                      Gênero Base & Fusão (Opcional)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const el = document.getElementById('genre-explorer-section');
+                        if (el) el.scrollIntoView({ behavior: 'smooth' });
+                      }}
+                      className="text-[9px] font-bold text-orange-400 hover:text-orange-300 transition-colors cursor-pointer"
+                    >
+                      Explorar ao lado →
+                    </button>
+                  </div>
+
+                  {baseGenre || secondaryGenresList.length > 0 ? (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {baseGenre && (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-orange-500 text-black text-[10px] font-black shadow-sm">
+                          <span>🎯 {baseGenre}</span>
+                          <button
+                            type="button"
+                            onClick={() => setBaseGenre('')}
+                            className="text-black/60 hover:text-black rounded-full p-0.5 transition-colors cursor-pointer"
+                            title="Remover gênero principal"
+                          >
+                            <X className="w-2.5 h-2.5" />
+                          </button>
+                        </span>
+                      )}
+                      {secondaryGenresList.map((secG, idx) => (
+                        <span
+                          key={idx}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-yellow-400/15 border border-yellow-400/30 text-yellow-300 text-[10px] font-bold"
+                        >
+                          <span>🔀 {secG}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveSecondaryGenre(secG)}
+                            className="text-yellow-400/70 hover:text-white rounded-full p-0.5 transition-colors cursor-pointer"
+                            title={`Remover ${secG}`}
+                          >
+                            <X className="w-2.5 h-2.5" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-[10px] text-slate-500 italic">
+                      Selecione um gênero no painel ao lado para combinar com o estilo do artista.
+                    </p>
+                  )}
+                </div>
+
                 <textarea
-                  className="w-full h-32 bg-[#0f0f0f] rounded-2xl p-4 border border-white/5 text-slate-300 text-sm outline-none resize-none"
+                  className="w-full h-32 bg-[#0f0f0f] rounded-2xl p-4 border border-white/5 text-slate-300 text-sm outline-none resize-none focus:ring-1 focus:ring-orange-500/50 transition-all"
                   placeholder="Instruções adicionais..."
                   value={userQuery}
                   onChange={(e) => setUserQuery(e.target.value)}
@@ -3632,10 +3693,12 @@ function App() {
               <h3 className="text-orange-500/50 text-xs font-black uppercase tracking-[0.3em] mb-4">
                 Estúdio Virtual Ativo
               </h3>
-              {activeTab === 'MANUAL' ? (
+              {(activeTab === 'MANUAL' || activeTab === 'INFLUÊNCIA') ? (
                 <div id="genre-explorer-section" className="w-full max-w-4xl px-2 flex flex-col items-center">
                   <p className="text-[10px] text-slate-400 uppercase font-bold tracking-widest mb-3 text-center">
-                    Explore os gêneros disponíveis por categoria ou pesquise pelo nome:
+                    {activeTab === 'INFLUÊNCIA'
+                      ? 'Combine a influência do artista com um gênero por categoria ou pesquise pelo nome:'
+                      : 'Explore os gêneros disponíveis por categoria ou pesquise pelo nome:'}
                   </p>
 
                   {/* SELETOR DE DESTINO DO CLIQUE (PRINCIPAL OU SECUNDÁRIO) */}
@@ -3689,7 +3752,10 @@ function App() {
                             {baseGenre}
                           </span>
                           <button 
-                            onClick={() => { setBaseGenre(''); setUserQuery(''); }}
+                            onClick={() => {
+                              setBaseGenre('');
+                              if (activeTab === 'MANUAL') setUserQuery('');
+                            }}
                             className="text-slate-400 hover:text-white transition-colors p-1 cursor-pointer"
                             title="Limpar gênero principal"
                           >
@@ -3827,6 +3893,8 @@ function App() {
                                 onClick={() => {
                                   if (genreSelectionTarget === 'secondary') {
                                     handleToggleSecondaryGenre(genre);
+                                  } else if (activeTab === 'INFLUÊNCIA') {
+                                    setBaseGenre(prev => (prev === genre ? '' : genre));
                                   } else {
                                     setUserQuery(`Música estilo ${genre}`);
                                     setBaseGenre(genre);
