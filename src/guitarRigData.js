@@ -514,15 +514,20 @@ export function buildGuitarRigPrompt(rig) {
   const position = PICKUP_POSITIONS.find(pos => pos.id === rig.pickupPosition);
   const amp = STUDIO_AMPLIFIERS.find(a => a.id === rig.ampId);
   
-  // Pedais
+  // Pedais (em cleanMode, remove pedais de ganho/distorção)
   const allPedals = Object.values(PEDALBOARD_CATEGORIES).flatMap(c => c.pedals);
+  const gainPedalIds = new Set((PEDALBOARD_CATEGORIES.gain?.pedals || []).map(p => p.id));
   const selectedPedalObjects = (rig.pedals || [])
+    .filter(pId => !rig.cleanMode || !gainPedalIds.has(pId))
     .map(pId => allPedals.find(p => p.id === pId))
     .filter(Boolean);
 
   const technique = GUITAR_TECHNIQUES.find(t => t.id === rig.techniqueId);
 
   const parts = [];
+  if (rig.cleanMode) {
+    parts.push('pristine clean tone, unclipped crystal-clear guitar');
+  }
 
   // 1. Guitarra + Captador
   let guitarPart = model.name;

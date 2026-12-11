@@ -189,7 +189,8 @@ const VOCAL_TONES = [
 const VOCAL_TEXTURES = [
   { id: 'limpa', label: 'Limpa', value: 'clean crystal clear vocals' },
   { id: 'rustica', label: 'Rústica', value: 'raw unpolished gravelly texture' },
-  { id: 'rouca', label: 'Rouca', value: 'raspy hoarse husky vocals' }
+  { id: 'rouca', label: 'Rouca', value: 'raspy hoarse husky vocals' },
+  { id: 'expressiva', label: 'Expressiva / Tensa', value: 'expressive tense emotional vocals, strained dramatic intensity' }
 ];
 
 
@@ -206,7 +207,7 @@ const CHORD_PROGRESSIONS = [
 
 const GROOVES = ['STRAIGHT', 'SWING', 'SHUFFLE', 'FUNK GROOVE', 'HALF-TIME', 'DOUBLE-TIME'];
 
-const EMOTIONS = ['ALEGRE', 'MELANCÓLICO', 'TENSO', 'ÉPICO', 'NOSTÁLGICO'];
+const EMOTIONS = ['ALEGRE', 'MELANCÓLICO', 'TENSO', 'ÉPICO', 'NOSTÁLGICO', 'ENERGÉTICO'];
 
 /* Map each root to its major scale notes */
 const notes = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -351,10 +352,10 @@ const QUICK_EXAMPLES = [
 
 const ADVANCED_INSTRUMENTS = [
   { label: 'Vozes & Harmonias', items: [
-    { name: 'A Cappella', icon: '🎤' }, { name: 'Vocal Percussion', icon: '🥁' }, { name: 'Beatbox', icon: '🗣️' },
-    { name: 'Harmony Group', icon: '👥' }, { name: 'Gospel Choir', icon: '⛪' }, { name: 'Barbershop Quartet', icon: '💈' },
-    { name: 'Finger Snaps', icon: '🫰' }, { name: 'Hand Claps', icon: '👏' }, { name: 'Humming', icon: '👄' },
-    { name: 'Whistle', icon: '😗' }, { name: 'Falsetto', icon: '✨' }, { name: 'Jazz Scat', icon: '🎶' }
+    { name: 'A Cappella', icon: '🎤', aliases: 'acapella, solo voices' }, { name: 'Vocal Percussion', icon: '🥁', aliases: 'mouth percussion' }, { name: 'Beatbox', icon: '🗣️' },
+    { name: 'Harmony Group', icon: '👥', aliases: 'shout backing vocals, backing vocals, grupo vocal, apoio vocal, coro' }, { name: 'Gospel Choir', icon: '⛪', aliases: 'choir, coral, shout backing vocals' }, { name: 'Barbershop Quartet', icon: '💈' },
+    { name: 'Finger Snaps', icon: '🫰', aliases: 'estalos de dedo' }, { name: 'Hand Claps', icon: '👏', aliases: 'palmas' }, { name: 'Humming', icon: '👄' },
+    { name: 'Whistle', icon: '😗', aliases: 'assobio' }, { name: 'Falsetto', icon: '✨', aliases: 'falsete' }, { name: 'Jazz Scat', icon: '🎶' }
   ]},
   { label: 'Violões & Acústicos', items: [
     { name: 'Violão Nylon', icon: '🎸' }, { name: 'Violão Aço', icon: '🎸' }, { name: 'Violão 12 Cordas', icon: '🎸' },
@@ -405,12 +406,13 @@ const ADVANCED_INSTRUMENTS = [
     { name: 'Gaita (Harmonica)', icon: '👄' }, { name: 'Tuba', icon: '🎺' }, { name: 'Assobio (Whistle)', icon: '😗' }
   ]},
   { label: 'Bateria Completa', items: [
-    { name: 'Caixa', icon: '🥁' }, { name: 'Bumbo', icon: '🥁' }, { name: 'Chimbal', icon: '🟡' }, { name: 'Tons', icon: '🥁' },
-    { name: 'Surdo', icon: '🥁' }, { name: 'Crash', icon: '💥' }, { name: 'Ride', icon: '🟡' }, { name: 'Ghost Notes', icon: '👻' },
+    { name: 'Bateria Acústica (Kit Completo)', icon: '🥁', aliases: 'acoustic drum kit, acoustic drums, full drum kit, bateria acustica, kit acustico' },
+    { name: 'Caixa', icon: '🥁', aliases: 'snare, snare drum' }, { name: 'Bumbo', icon: '🥁', aliases: 'kick, kick drum, bass drum' }, { name: 'Chimbal', icon: '🟡', aliases: 'hi-hat, hihat' }, { name: 'Tons', icon: '🥁', aliases: 'toms' },
+    { name: 'Surdo', icon: '🥁', aliases: 'floor tom' }, { name: 'Crash', icon: '💥', aliases: 'crash cymbal' }, { name: 'Ride', icon: '🟡', aliases: 'ride cymbal' }, { name: 'Ghost Notes', icon: '👻' },
     { name: 'Rimshot', icon: '🥢' }, { name: 'Groove Shuffle', icon: '🕺' }, { name: 'Half-Time', icon: '⏳' }, { name: 'Double-Time', icon: '⚡' }
   ]},
   { label: 'Percussão Brasileira', items: [
-    { name: 'Pandeiro', icon: '🥁' }, { name: 'Surdo de Samba', icon: '🥁' }, { name: 'Tamborim', icon: '🥁' },
+    { name: 'Pandeiro', icon: '🥁', aliases: 'tambourine, meia-lua, brasil' }, { name: 'Surdo de Samba', icon: '🥁' }, { name: 'Tamborim', icon: '🥁' },
     { name: 'Cuíca', icon: '🐻' }, { name: 'Agogô', icon: '🔔' }, { name: 'Reco-Reco', icon: '🥢' },
     { name: 'Ganzá', icon: '🥁' }, { name: 'Caixa de Samba', icon: '🥁' }, { name: 'Repique de Mão', icon: '👏' },
     { name: 'Atabaque', icon: '🥁' }, { name: 'Berimbau', icon: '🏹' }
@@ -571,9 +573,204 @@ function App() {
   const [introInstrument, setIntroInstrument] = useState('');
   const [introDuration, setIntroDuration] = useState('medium');
   const [introCustomText, setIntroCustomText] = useState('');
+  const [introSoftEntry, setIntroSoftEntry] = useState(false);
 
   const [vocalTone, setVocalTone] = useState('normal');
   const [vocalTextures, setVocalTextures] = useState([]);
+  const [vocalLanguage, setVocalLanguage] = useState('auto'); // 'auto' | 'pt-br' | 'en' | 'instrumental'
+  const [exactBpm, setExactBpm] = useState('');
+  const [orchestratorSearch, setOrchestratorSearch] = useState('');
+  const [sunoBundleCopied, setSunoBundleCopied] = useState(false);
+  const [importStatus, setImportStatus] = useState('');
+  const importInputRef = useRef(null);
+
+  // DETECTOR DE CONFLITOS EM TEMPO REAL
+  const detectedConflicts = useMemo(() => {
+    const conflicts = [];
+    const hasChip = (id) => selectedExclusionChips.includes(id);
+
+    // 1. Sem distorção vs pedais/efeitos de ganho ou Guitar Rig com ganho
+    const gainSelected = selectedInstruments.filter(i => ['Overdrive', 'Distortion', 'Fuzz'].includes(i));
+    const rigHasGain = activeGuitarRig && !activeGuitarRig.cleanMode && (activeGuitarRig.pedals || []).some(p => ['overdrive', 'distortion', 'fuzz', 'high_gain'].includes(p));
+    if (hasChip('no_distortion') && (gainSelected.length > 0 || rigHasGain)) {
+      conflicts.push({
+        id: 'distortion_conflict',
+        title: 'Conflito: Sem Distorção × Ganho/Fuzz',
+        detail: `Você excluiu distorção, mas selecionou ${gainSelected.length > 0 ? gainSelected.join(', ') : 'Guitar Rig com overdrive/distorção'}.`,
+        actions: [
+          {
+            label: 'Manter Clean (Remover ganho)',
+            onResolve: () => {
+              setSelectedInstruments(prev => prev.filter(i => !['Overdrive', 'Distortion', 'Fuzz'].includes(i)));
+              if (rigHasGain) {
+                setActiveGuitarRig(prev => prev ? { ...prev, cleanMode: true, pedals: (prev.pedals || []).filter(p => !['overdrive', 'distortion', 'fuzz', 'high_gain'].includes(p)) } : null);
+              }
+            }
+          },
+          {
+            label: 'Manter Distorção (Remover exclusão)',
+            onResolve: () => setSelectedExclusionChips(prev => prev.filter(id => id !== 'no_distortion'))
+          }
+        ]
+      });
+    }
+
+    // 2. Sem bateria vs bateria/percussão selecionada
+    const drumItems = new Set([
+      'Bateria Acústica (Kit Completo)', 'Caixa', 'Bumbo', 'Chimbal', 'Tons', 'Surdo', 'Crash', 'Ride',
+      'Ghost Notes', 'Rimshot', 'Pandeiro', 'Surdo de Samba', 'Tamborim', 'Congas', 'Bongôs', 'Timbales',
+      'Cajón', 'Drum Machine', 'Pads Eletrônicos', 'Vocal Percussion'
+    ]);
+    const drumsSelected = selectedInstruments.filter(i => drumItems.has(i));
+    if (hasChip('no_drums') && drumsSelected.length > 0) {
+      conflicts.push({
+        id: 'drums_conflict',
+        title: 'Conflito: Sem Bateria × Percussão selecionada',
+        detail: `Você excluiu bateria/percussão, mas marcou: ${drumsSelected.join(', ')}.`,
+        actions: [
+          {
+            label: 'Manter Sem Bateria',
+            onResolve: () => setSelectedInstruments(prev => prev.filter(i => !drumItems.has(i)))
+          },
+          {
+            label: 'Manter Instrumentos (Remover exclusão)',
+            onResolve: () => setSelectedExclusionChips(prev => prev.filter(id => id !== 'no_drums'))
+          }
+        ]
+      });
+    }
+
+    // 3. 100% Instrumental vs Arquétipo/Textura Vocal/Acapella
+    if ((hasChip('no_vocals') || vocalLanguage === 'instrumental') && (vocalArchetype || vocalTextures.length > 0 || introStyle === 'acapella')) {
+      conflicts.push({
+        id: 'vocal_conflict',
+        title: 'Conflito: Instrumental × Configurações Vocais',
+        detail: 'Modo instrumental ativo junto com Arquétipo Vocal, Textura ou Intro Acapella.',
+        actions: [
+          {
+            label: 'Manter 100% Instrumental',
+            onResolve: () => {
+              setVocalArchetype('');
+              setVocalTextures([]);
+              if (introStyle === 'acapella') setIntroStyle('');
+            }
+          },
+          {
+            label: 'Permitir Vocais',
+            onResolve: () => {
+              setSelectedExclusionChips(prev => prev.filter(id => id !== 'no_vocals'));
+              if (vocalLanguage === 'instrumental') setVocalLanguage('auto');
+            }
+          }
+        ]
+      });
+    }
+
+    // 4. Sem Eletrônicos vs Gênero Eletrônico / Synths
+    const synthItems = selectedInstruments.filter(i => ['Synth Lead', 'Synth Pad', 'Synth Bass', 'Arpeggiator', 'Wavetable Synth', 'Modular Synth', 'FM Synth', 'Vocoder', 'Drum Machine'].includes(i));
+    const isElectronicGenre = GENRES_BY_CATEGORY['Eletrônico']?.includes(baseGenre);
+    if (hasChip('no_electronic') && (synthItems.length > 0 || isElectronicGenre)) {
+      conflicts.push({
+        id: 'electronic_conflict',
+        title: 'Conflito: Sem Eletrônicos × Synths/Gênero',
+        detail: `Exclusão de eletrônicos ativa junto com ${isElectronicGenre ? `gênero ${baseGenre}` : synthItems.join(', ')}.`,
+        actions: [
+          {
+            label: 'Manter 100% Orgânico',
+            onResolve: () => {
+              setSelectedInstruments(prev => prev.filter(i => !synthItems.includes(i)));
+              if (isElectronicGenre) setBaseGenre('');
+            }
+          },
+          {
+            label: 'Permitir Eletrônicos',
+            onResolve: () => setSelectedExclusionChips(prev => prev.filter(id => id !== 'no_electronic'))
+          }
+        ]
+      });
+    }
+
+    // 5. Sem Orquestra vs Instrumentos Orquestrais
+    const orchItems = selectedInstruments.filter(i => ['Violino', 'Viola', 'Cello', 'Seção de Cordas', 'Quarteto de Cordas', 'Trompete', 'Trombone', 'Tímpanos', 'Harpa Orquestral'].includes(i));
+    if (hasChip('no_orchestra') && orchItems.length > 0) {
+      conflicts.push({
+        id: 'orchestra_conflict',
+        title: 'Conflito: Sem Orquestra × Cordas/Metais',
+        detail: `Você excluiu orquestra, mas selecionou: ${orchItems.join(', ')}.`,
+        actions: [
+          {
+            label: 'Manter Sem Orquestra',
+            onResolve: () => setSelectedInstruments(prev => prev.filter(i => !orchItems.includes(i)))
+          },
+          {
+            label: 'Permitir Orquestra',
+            onResolve: () => setSelectedExclusionChips(prev => prev.filter(id => id !== 'no_orchestra'))
+          }
+        ]
+      });
+    }
+
+    // 6. Modo Minimalista vs muitos instrumentos
+    if (generationMode === 'minimalista' && selectedInstruments.length > 2) {
+      conflicts.push({
+        id: 'minimalist_conflict',
+        title: 'Conflito: Modo Minimalista × +2 Instrumentos',
+        detail: `O modo Minimalista limita a até 2 instrumentos, mas há ${selectedInstruments.length} selecionados.`,
+        actions: [
+          {
+            label: 'Manter só os 2 primeiros',
+            onResolve: () => setSelectedInstruments(prev => prev.slice(0, 2))
+          },
+          {
+            label: 'Mudar para Inteligente',
+            onResolve: () => setGenerationMode('inteligente')
+          }
+        ]
+      });
+    }
+
+    return conflicts;
+  }, [selectedExclusionChips, selectedInstruments, activeGuitarRig, vocalArchetype, vocalTextures, vocalLanguage, introStyle, baseGenre, generationMode]);
+
+  // RESUMO DO QUE SERÁ / FOI APLICADO
+  const appliedSummaryItems = useMemo(() => {
+    const items = [];
+    items.push({ label: 'Aba', value: activeTab });
+    if (activeTab === 'INFLUÊNCIA' && referenceInput.trim()) {
+      items.push({ label: 'Referência', value: referenceInput.trim() });
+    }
+    if (baseGenre) items.push({ label: 'Gênero Base', value: baseGenre });
+    if (secondaryGenre.trim()) items.push({ label: 'Fusão', value: secondaryGenre.trim() });
+    if (exactBpm) {
+      items.push({ label: 'BPM (Travado)', value: `${exactBpm} BPM` });
+    } else if (selectedBpm) {
+      items.push({ label: 'Andamento', value: selectedBpm });
+    }
+    if (musicalKey) items.push({ label: 'Tom (Travado)', value: `${musicalKey} ${keyMode}` });
+    if (emotion) items.push({ label: 'Emoção', value: emotion });
+    const vocalLangLabel = vocalLanguage === 'pt-br' ? 'PT-BR' : vocalLanguage === 'en' ? 'EN' : vocalLanguage === 'instrumental' ? 'Instrumental' : '';
+    if (vocalArchetype || vocalLangLabel) {
+      items.push({ label: 'Voz', value: [vocalArchetype, vocalLangLabel].filter(Boolean).join(' • ') });
+    }
+    const instCount = selectedInstruments.length + (activeGuitarRig ? 1 : 0) + (activeAcousticRig ? 1 : 0) + (activeKeyboardRig ? 1 : 0);
+    if (instCount > 0) {
+      const rigLabels = [
+        activeGuitarRig ? `Guitar Rig${activeGuitarRig.cleanMode ? ' (Clean)' : ''}` : '',
+        activeAcousticRig ? 'Violão PRO' : '',
+        activeKeyboardRig ? 'Teclado PRO' : '',
+        ...selectedInstruments
+      ].filter(Boolean);
+      items.push({ label: 'Instrumentos', value: rigLabels.slice(0, 4).join(', ') + (rigLabels.length > 4 ? ` +${rigLabels.length - 4}` : '') });
+    }
+    if (introStyle) {
+      const introObj = INTRO_STYLES.find(s => s.id === introStyle);
+      items.push({ label: 'Intro', value: `${introObj?.label || introStyle}${introStyle === 'buildup' && introSoftEntry ? ' + Entrada Suave' : ''}` });
+    }
+    if (selectedExclusionChips.length > 0 || negativePrompt.trim()) {
+      items.push({ label: 'Exclusões', value: `${selectedExclusionChips.length} filtro(s)${negativePrompt.trim() ? ' + manual' : ''}` });
+    }
+    return items;
+  }, [activeTab, referenceInput, baseGenre, secondaryGenre, exactBpm, selectedBpm, musicalKey, keyMode, emotion, vocalArchetype, vocalLanguage, selectedInstruments, activeGuitarRig, activeAcousticRig, activeKeyboardRig, introStyle, introSoftEntry, selectedExclusionChips, negativePrompt]);
   const [smartSuggestion, setSmartSuggestion] = useState(null);
   const audioPreviewRef = useRef(null);
   const [activePreviewGenre, setActivePreviewGenre] = useState(null);
@@ -951,7 +1148,15 @@ function App() {
     
     DIRETRIZES CRÍTICAS:
     1. IDIOMA DA ANÁLISE: O campo "style_analysis" DEVE ser escrito em PORTUGUÊS DO BRASIL.
-    2. IDIOMA VOCAL: Especifique sempre "Vocals in Brazilian Portuguese" no final_prompt para garantir o sotaque correto.
+    2. IDIOMA VOCAL: ${
+      vocalLanguage === 'pt-br'
+        ? 'Especifique explicitamente "Vocals in Brazilian Portuguese" no final_prompt.'
+        : vocalLanguage === 'en'
+          ? 'Especifique explicitamente "Vocals in English" no final_prompt.'
+          : vocalLanguage === 'instrumental'
+            ? 'Esta faixa é 100% INSTRUMENTAL. NÃO mencione vocais nem idioma cantado; use "instrumental only, wordless".'
+            : 'NÃO force "Vocals in Brazilian Portuguese" por padrão. Só especifique idioma vocal se o usuário tiver pedido explicitamente no briefing ou selecionado um idioma; caso contrário, deixe natural para o gênero/referência.'
+    }
     3. FUSÃO DE GÊNEROS: Se houver um gênero secundário, descreva uma transição ou mistura fluida.
     4. CONTROLE DE PERCUSSÃO: Se a percussão não for solicitada, NÃO use termos de bateria.
     5. MODO ESSENCIAL (CRÍTICO): Se o input contiver [INSTRUMENTATION - PRIORITY], o prompt final DEVE ser ultra-minimalista. NÃO adicione baixo, bateria ou preenchimentos orquestrais. Foque TOTALMENTE nos instrumentos listados. Se disser "ONLY X", remova QUALQUER outro instrumento.
@@ -966,10 +1171,10 @@ function App() {
     14. ATMOSFERA AO VIVO (CRÍTICO): Se "Atmosfera ao Vivo" estiver selecionada, você DEVE incorporar as características acústicas (reverb, echo) e ambientais (crowd noise, applause) no final_prompt e nas style_tags. Use os valores fornecidos para guiar a sonoridade.
     16. CONTROLE RÍGIDO DE INTRODUÇÃO SUNO (CRÍTICO):
     Se o usuário definiu parâmetros no "Controle de Introdução" (Estilo de Entrada, Instrumento Líder, Duração ou Frase/SFX):
-    a) No início do "style_tags" e no "final_prompt", priorize e enfatize a abertura solicitada (ex: "solo acoustic guitar intro, slow build-up", "spoken word intro, narrative opening", "no intro, instant drop").
+    a) No início do "style_tags" e no "final_prompt", priorize e enfatize a abertura solicitada (ex: "solo acoustic guitar intro, slow build-up", "gentle fade-in building gradually", "spoken word intro, narrative opening", "no intro, instant drop"). Se "Entrada Suave Combinada" estiver ativa junto ao Build-Up, combine "soft fade-in leading into slow dynamic build-up".
     b) No campo "musical_structure", o primeiro bloco DEVE ser a tag de Intro hiper-específica para a caixa de Letras (Lyrics) do Suno, formatada com precisão absoluta. Exemplos:
        - Solo Instrumental: "[Intro: Instrumental only - Solo {Instrument} for {Duration}]"
-       - Build-Up: "[Intro: Slow dynamic build-up with {Instrument}, swelling energy into drop]"
+       - Build-Up: "[Intro: Slow dynamic build-up with {Instrument}, swelling energy into drop]" (ou "[Intro: Soft gradual fade-in into slow dynamic build-up with {Instrument}]" se Entrada Suave Combinada estiver ativa)
        - Spoken: "[Spoken Intro: \"{CustomText}\" (narrative spoken voice with subtle backing atmosphere)]"
        - Acapella: "[Intro: Pure solo acapella vocals, isolated voice, no instruments]"
        - SFX: "[Intro: Ambient soundscape {CustomText}, then instruments fade in]"
@@ -1003,9 +1208,14 @@ function App() {
     c) No campo "musical_structure", crie um objeto com cada seção da música como chave ("Intro", "Verse 1", "Chorus", "Bridge", "Outro") e o valor correspondente contendo a descrição e metatags específicas.
     d) Nas "production_tips", forneça dicas práticas de mixagem e geração.
     
+    19. TRAVA ESTRITA DE MODO PRODUTOR (BPM & TOM EXATOS):
+    Se o usuário informou um BPM EXATO (travado) ou um TOM (Key) travado na Configuração Expert, você DEVE obedecer exatamente esses valores nos campos "bpm", "key", "final_prompt" e "style_tags". NUNCA arredonde, mude de faixa ou substitua por outro andamento/tom.
+    20. ORTOGRAFIA PT-BR & TRADUÇÃO DO PROMPT:
+    Revise cuidadosamente acentuação e ortografia em PORTUGUÊS DO BRASIL nos campos "style_analysis" e "production_tips" (sem erros como "espAçozo" ou palavras sem acento). Além disso, preencha "final_prompt_pt" com a tradução fiel e clara em Português do Brasil do "final_prompt" para conferência do produtor.
+    
     JSON:
     {
-      "genre": "Género",
+      "genre": "Gênero",
       "bpm": "BPM",
       "key": "Tom",
       "style_analysis": "Análise em PT-BR (inclua a interpretação visual se houver imagem)",
@@ -1013,6 +1223,7 @@ function App() {
       "style_tags": "Tags em EN (MAX 120 chars, SFX First). SIGA A HIERARQUIA: [SFX] > Genre > Instruments > Vocals > Mood > Production.",
       "exclude_styles": "Lista de substantivos em inglês para a caixa Exclude Styles do Suno (ex: drums, percussion, kick, snare, cymbals)",
       "final_prompt": "Master Prompt curto em EN",
+      "final_prompt_pt": "Tradução fiel em Português do Brasil do final_prompt",
       "production_tips": "Dicas em PT-BR",
       "musical_structure": null
     }`;
@@ -1054,13 +1265,15 @@ function App() {
         Instrumento Selecionado: ${activeKeyboardRig.displaySummary || activeKeyboardRig.presetName || 'Personalizado'}
         Diretriz de Timbre: Modele rigorosamente os teclados, pianos e sintetizadores conforme a arquitetura sonora acima (instrumento/modelo, técnica de ataque, registro de oitava, caráter tímbrico, efeitos de estúdio e função musical no arranjo).
         ` : ''}
-        BPM / Andamento: ${selectedBpm || 'Automático'}
+        Idioma Vocal Solicitado: ${vocalLanguage === 'pt-br' ? 'Português do Brasil' : vocalLanguage === 'en' ? 'Inglês' : vocalLanguage === 'instrumental' ? '100% Instrumental (Sem Voz)' : 'Automático conforme briefing'}
+        BPM / Andamento: ${exactBpm ? `${exactBpm} BPM (EXATO - TRAVADO, NÃO ALTERAR)` : (selectedBpm || 'Automático')}
         Compasso: ${timeSignature || 'Automático'}
-        Tom & Modo: ${musicalKey ? `${musicalKey} ${keyMode}` : 'Automático'}
+        Tom & Modo: ${musicalKey ? `${musicalKey} ${keyMode} (TRAVADO - NÃO ALTERAR)` : 'Automático'}
         Atmosfera ao Vivo: ${LIVE_ENVIRONMENTS.find(e => e.id === selectedLiveEnv)?.label || 'Nenhuma'}
         
         --- CONTROLE DE INTRODUÇÃO SUNO ---
         Estilo de Entrada: ${introStyle ? INTRO_STYLES.find(s => s.id === introStyle)?.label : 'Padrão / Automático'}
+        Entrada Suave Combinada ao Build-Up: ${introStyle === 'buildup' && introSoftEntry ? 'SIM (Fade-In gradual entrando no Build-Up crescente)' : 'Não'}
         Instrumento Líder da Intro: ${introInstrument || 'Automático'}
         Duração da Intro: ${INTRO_DURATIONS.find(d => d.id === introDuration)?.label || 'Padrão (~8s)'}
         Frase / Detalhe / SFX da Intro: ${introCustomText || 'Nenhum'}
@@ -1175,6 +1388,8 @@ function App() {
       if (isComparisonMode && maestroAnalysis) {
         setPromptA({ ...maestroAnalysis });
       }
+      result.applied_summary = appliedSummaryItems;
+      result.applied_conflicts = detectedConflicts.map(c => c.title);
       setMaestroAnalysis(result);
     } catch (err) {
       console.error(err);
@@ -1491,13 +1706,17 @@ function App() {
     setIntroInstrument('');
     setIntroDuration('medium');
     setIntroCustomText('');
+    setIntroSoftEntry(false);
     setVocalTone('normal');
     setVocalTextures([]);
+    setVocalLanguage('auto');
     setCustomLyrics('');
     setSelectedLiveEnv('');
 
 
     setSelectedBpm('');
+    setExactBpm('');
+    setOrchestratorSearch('');
     setTimeSignature('4/4');
     setMusicalKey('');
     setKeyMode('MAIOR');
@@ -1708,6 +1927,86 @@ function App() {
       fullText = String(maestroAnalysis.musical_structure);
     }
     copyPrompt(fullText);
+  };
+
+  const copySunoBundle = () => {
+    if (!maestroAnalysis) return;
+    const parts = [];
+    if (maestroAnalysis.final_prompt) {
+      parts.push(`=== STYLE OF MUSIC (SUNO) ===\n${renderSafe(maestroAnalysis.final_prompt)}`);
+    }
+    if (maestroAnalysis.style_tags) {
+      parts.push(`=== STYLE TAGS ===\n${renderSafe(maestroAnalysis.style_tags)}`);
+    }
+    const excludeText = sunoTier === 'pro' ? (maestroAnalysis.exclude_styles || getComputedExcludeStyles()) : '';
+    if (excludeText) {
+      parts.push(`=== EXCLUDE STYLES ===\n${renderSafe(excludeText)}`);
+    }
+    let lyricsSection = customLyrics?.trim();
+    if (!lyricsSection && maestroAnalysis.musical_structure && typeof maestroAnalysis.musical_structure === 'object') {
+      const structParts = [];
+      Object.entries(maestroAnalysis.musical_structure).forEach(([sec, val]) => {
+        if (sec.toLowerCase().includes('copie para') || !val) return;
+        structParts.push(Array.isArray(val) ? val.join('\n\n') : `[${sec}: ${val}]`);
+      });
+      lyricsSection = structParts.join('\n\n');
+    }
+    if (lyricsSection) {
+      parts.push(`=== LYRICS & METATAGS ===\n${lyricsSection}`);
+    }
+    const bundle = parts.join('\n\n');
+    navigator.clipboard?.writeText(bundle).catch(() => {});
+    copyPrompt(bundle);
+    setSunoBundleCopied(true);
+    setTimeout(() => setSunoBundleCopied(false), 2500);
+  };
+
+  const handleExportHistory = () => {
+    if (savedPrompts.length === 0) return;
+    const payload = {
+      app: 'Maestro Studio Pro',
+      exportedAt: new Date().toISOString(),
+      items: savedPrompts
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `maestro-prompts-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportHistory = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || '{}'));
+        const importedList = Array.isArray(parsed) ? parsed : Array.isArray(parsed.items) ? parsed.items : [];
+        if (importedList.length === 0) {
+          setImportStatus('Arquivo sem prompts válidos.');
+          setTimeout(() => setImportStatus(''), 3000);
+          return;
+        }
+        const existingIds = new Set(savedPrompts.map(p => p.id));
+        const normalized = importedList
+          .filter(item => item && (item.final_prompt || item.style_analysis))
+          .map(item => ({
+            ...item,
+            id: item.id && !existingIds.has(item.id) ? item.id : crypto.randomUUID()
+          }));
+        persistData([...normalized, ...savedPrompts]);
+        setImportStatus(`${normalized.length} prompt(s) importado(s) com sucesso!`);
+        setTimeout(() => setImportStatus(''), 3500);
+      } catch (err) {
+        setImportStatus('Erro ao ler JSON de backup.');
+        setTimeout(() => setImportStatus(''), 3500);
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
   };
 
   return (
@@ -2495,6 +2794,24 @@ function App() {
                         </div>
                       )}
 
+                      {/* ENTRADA SUAVE COMBINADA AO BUILD-UP */}
+                      {introStyle === 'buildup' && (
+                        <button
+                          type="button"
+                          onClick={() => setIntroSoftEntry(!introSoftEntry)}
+                          className={`w-full py-2 px-3 rounded-xl border text-[9px] font-bold transition-all flex items-center justify-between cursor-pointer ${
+                            introSoftEntry
+                              ? 'bg-amber-500/20 border-amber-400 text-amber-200'
+                              : 'bg-[#0f0f0f] border-white/5 text-slate-400 hover:border-amber-500/30 hover:text-white'
+                          }`}
+                        >
+                          <span>⏳ Combinar com Entrada Suave (Fade-In gradual)</span>
+                          <span className={`px-1.5 py-0.5 rounded text-[8px] font-black uppercase ${introSoftEntry ? 'bg-amber-400 text-black' : 'bg-white/5 text-slate-500'}`}>
+                            {introSoftEntry ? 'Ativo' : 'Off'}
+                          </span>
+                        </button>
+                      )}
+
                       {/* DURAÇÃO DA INTRO */}
                       <div>
                         <p className="text-[8px] font-black text-yellow-400/80 uppercase tracking-widest mb-1.5">
@@ -2654,7 +2971,7 @@ function App() {
                   {/* TEXTURAS (TEXTURES) - MULTI SELECTION */}
                   <div className="bg-black/20 p-3 rounded-2xl border border-white/5">
                     <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest mb-2">Texturas (Múltipla Escolha)</p>
-                    <div className="grid grid-cols-3 gap-1.5">
+                    <div className="grid grid-cols-2 gap-1.5">
                       {VOCAL_TEXTURES.map(t => {
                         const isSelected = vocalTextures.includes(t.id);
                         return (
@@ -2665,14 +2982,40 @@ function App() {
                               if (isSelected) setVocalTextures(vocalTextures.filter(id => id !== t.id));
                               else setVocalTextures([...vocalTextures, t.id]);
                             }}
-                            className={`py-1.5 rounded-lg text-[9px] font-bold transition-all border ${isSelected ? 'bg-white border-white text-black shadow-md' : 'bg-[#0f0f0f] border-white/5 text-slate-400 hover:border-white/20'}`}
+                            className={`py-1.5 px-2 rounded-lg text-[9px] font-bold transition-all border ${isSelected ? 'bg-white border-white text-black shadow-md' : 'bg-[#0f0f0f] border-white/5 text-slate-400 hover:border-white/20'}`}
                           >
                             {t.label}
                           </button>
                         );
                       })}
                     </div>
-                   </div>
+                  </div>
+
+                  {/* IDIOMA VOCAL EXPLÍCITO */}
+                  <div className="bg-black/20 p-3 rounded-2xl border border-white/5">
+                    <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest mb-2">Idioma do Vocal</p>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {[
+                        { id: 'auto', label: 'Automático (Briefing)' },
+                        { id: 'pt-br', label: 'Português (BR)' },
+                        { id: 'en', label: 'Inglês (EN)' },
+                        { id: 'instrumental', label: 'Sem Voz (Instrumental)' }
+                      ].map(lang => (
+                        <button
+                          key={lang.id}
+                          type="button"
+                          onClick={() => setVocalLanguage(lang.id)}
+                          className={`py-1.5 px-2 rounded-lg text-[8.5px] font-bold transition-all border cursor-pointer ${
+                            vocalLanguage === lang.id
+                              ? 'bg-orange-500 border-orange-500 text-black shadow-sm'
+                              : 'bg-[#0f0f0f] border-white/5 text-slate-400 hover:border-white/20'
+                          }`}
+                        >
+                          {lang.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
 
                {/* ATMOSFERA AO VIVO */}
@@ -2733,10 +3076,31 @@ function App() {
                           </p>
                           <div className="flex flex-col gap-2">
                             {BPM_RANGES.map(b => (
-                              <button key={b.id} type="button" onClick={() => setSelectedBpm(selectedBpm === b.label ? '' : b.label)} className={`py-2 px-3 rounded-xl border text-[9px] font-bold transition-all ${selectedBpm === b.label ? 'bg-orange-500 text-black border-orange-500 shadow-md shadow-orange-500/20' : 'bg-[#0f0f0f] border-white/5 text-slate-400 hover:border-orange-500/30 hover:text-white'}`}>
+                              <button key={b.id} type="button" onClick={() => { setSelectedBpm(selectedBpm === b.label ? '' : b.label); setExactBpm(''); }} className={`py-2 px-3 rounded-xl border text-[9px] font-bold transition-all ${!exactBpm && selectedBpm === b.label ? 'bg-orange-500 text-black border-orange-500 shadow-md shadow-orange-500/20' : 'bg-[#0f0f0f] border-white/5 text-slate-400 hover:border-orange-500/30 hover:text-white'}`}>
                                 {b.label}
                               </button>
                             ))}
+                            <div className="mt-1 relative">
+                              <input
+                                type="number"
+                                min="40"
+                                max="240"
+                                placeholder="🔒 Travar BPM exato (ex: 98)"
+                                value={exactBpm}
+                                onChange={(e) => setExactBpm(e.target.value)}
+                                className="w-full bg-[#0f0f0f] border border-white/10 focus:border-orange-500 rounded-xl px-3 py-2 text-[10px] font-bold text-white outline-none placeholder:text-slate-500"
+                              />
+                              {exactBpm && (
+                                <button
+                                  type="button"
+                                  onClick={() => setExactBpm('')}
+                                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                                  title="Destravar BPM exato"
+                                >
+                                  <X className="w-3 h-3" />
+                                </button>
+                              )}
+                            </div>
                           </div>
                         </div>
 
@@ -3018,16 +3382,44 @@ function App() {
                   </button>
                 </div>
 
-                  <div className={`transition-all duration-300 overflow-hidden ${showOrchestrator ? 'max-h-[600px] opacity-100 mt-3' : 'max-h-0 opacity-0'}`}>
-                    <div className="space-y-6 max-h-[500px] overflow-y-auto pr-2 custom-scrollbar bg-black/40 p-5 rounded-2xl border border-white/5">
-                      {ADVANCED_INSTRUMENTS.map(group => (
+                  <div className={`transition-all duration-300 overflow-hidden ${showOrchestrator ? 'max-h-[680px] opacity-100 mt-3' : 'max-h-0 opacity-0'}`}>
+                    <div className="space-y-4 max-h-[540px] overflow-y-auto pr-2 custom-scrollbar bg-black/40 p-5 rounded-2xl border border-white/5">
+                      <div className="relative sticky top-0 z-10 bg-[#0d0d0d] pb-2">
+                        <Search className="absolute left-3 top-2.5 w-3.5 h-3.5 text-slate-500" />
+                        <input
+                          type="text"
+                          value={orchestratorSearch}
+                          onChange={(e) => setOrchestratorSearch(e.target.value)}
+                          placeholder="Buscar instrumento ou sinônimo (ex: tambourine, shout backing vocals, kit acústico)..."
+                          className="w-full bg-black/80 border border-white/10 rounded-xl py-2 pl-9 pr-8 text-[10px] text-white outline-none focus:border-orange-500/50 placeholder:text-slate-500"
+                        />
+                        {orchestratorSearch && (
+                          <button
+                            type="button"
+                            onClick={() => setOrchestratorSearch('')}
+                            className="absolute right-2.5 top-2.5 text-slate-400 hover:text-white"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                      {ADVANCED_INSTRUMENTS.map(group => {
+                        const q = orchestratorSearch.trim().toLowerCase();
+                        const visibleItems = q
+                          ? group.items.filter(item =>
+                              item.name.toLowerCase().includes(q) ||
+                              (item.aliases && item.aliases.toLowerCase().includes(q))
+                            )
+                          : group.items;
+                        if (visibleItems.length === 0) return null;
+                        return (
                         <div key={group.label} className="mb-2">
                           <p className="text-[9px] font-black tracking-[0.2em] text-yellow-400 mb-3 uppercase flex items-center gap-2">
                             <span className="w-1.5 h-1.5 rounded-full bg-yellow-400/50"></span>
                             {group.label}
                           </p>
                           <div className="flex flex-wrap gap-2">
-                            {group.items.map(item => {
+                            {visibleItems.map(item => {
                               const isSelected = selectedInstruments.includes(item.name);
                               const isAcousticSteel = item.name === 'Violão Aço' || item.name === 'Violão 12 Cordas';
                               const isAcousticRigActive = isAcousticSteel && activeAcousticRig;
@@ -3132,7 +3524,8 @@ function App() {
                             })}
                           </div>
                         </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                   
@@ -3372,6 +3765,53 @@ function App() {
             </div>
           )}
 
+          {/* AVISOS DE CONFLITO & RESUMO ANTES DE GERAR */}
+          {detectedConflicts.length > 0 && (
+            <div className="mb-4 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/40 space-y-3 animate-in fade-in duration-300">
+              <div className="flex items-center gap-2 text-amber-400">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span className="text-[10px] font-black uppercase tracking-wider">
+                  {detectedConflicts.length} Conflito(s) Detectado(s) — Escolha qual manda:
+                </span>
+              </div>
+              <div className="space-y-2.5">
+                {detectedConflicts.map(conflict => (
+                  <div key={conflict.id} className="bg-black/50 p-3 rounded-xl border border-amber-500/20 space-y-2">
+                    <p className="text-[10px] font-bold text-white">{conflict.title}</p>
+                    <p className="text-[9px] text-slate-400 leading-snug">{conflict.detail}</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {conflict.actions.map((act, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={act.onResolve}
+                          className="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-black text-[9px] font-bold transition-all cursor-pointer border border-amber-500/30"
+                        >
+                          {act.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {appliedSummaryItems.length > 1 && (
+            <div className="mb-4 p-3.5 rounded-2xl bg-white/[0.03] border border-white/10 space-y-2">
+              <span className="text-[8.5px] font-black uppercase tracking-widest text-slate-400 block">
+                O que será aplicado nesta geração:
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {appliedSummaryItems.map((item, idx) => (
+                  <span key={idx} className="text-[9px] bg-black/50 border border-white/10 px-2 py-1 rounded-lg text-slate-300">
+                    <strong className="text-orange-400">{item.label}:</strong> {item.value}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
           <button 
             onClick={generateMusicConcept}
             disabled={isGenerating}
@@ -3453,6 +3893,29 @@ function App() {
 
                 {/* PROMPT ATUAL (B OU PRINCIPAL) */}
                 <div className="space-y-6">
+                  {/* RESUMO: O QUE FOI APLICADO */}
+                  {(maestroAnalysis.applied_summary?.length > 0 || appliedSummaryItems.length > 0) && (
+                    <div className="bg-[#161616] border border-white/10 p-4 rounded-3xl space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[9px] font-black uppercase tracking-widest text-emerald-400 flex items-center gap-1.5">
+                          <Check className="w-3 h-3" /> O que foi aplicado nesta geração
+                        </span>
+                        {maestroAnalysis.applied_conflicts?.length > 0 && (
+                          <span className="text-[8px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                            ⚠️ Gerado com {maestroAnalysis.applied_conflicts.length} conflito(s)
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {(maestroAnalysis.applied_summary || appliedSummaryItems).map((item, idx) => (
+                          <span key={idx} className="text-[9px] bg-black/50 border border-white/10 px-2.5 py-1 rounded-lg text-slate-300">
+                            <strong className="text-orange-400">{item.label}:</strong> {item.value}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
                   {/* METADADOS */}
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                     {[
@@ -3493,19 +3956,43 @@ function App() {
                   {/* MASTER PROMPT */}
                   <div className="bg-white rounded-[40px] p-8 text-black shadow-2xl relative overflow-hidden">
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-                      <span className="text-[10px] font-black uppercase opacity-50 tracking-widest">Prompt de Audio IA</span>
-                      <div className="flex gap-2">
-                        <button onClick={saveToLibrary} className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl font-black text-[10px] uppercase transition-all shadow-md active:scale-95 ${saveSuccess ? 'bg-green-100 text-green-700' : 'bg-orange-500 text-black hover:bg-black hover:text-orange-500'}`}>
+                      <div className="flex items-center gap-2.5">
+                        <span className="text-[10px] font-black uppercase opacity-50 tracking-widest">Prompt de Audio IA</span>
+                        {(() => {
+                          const len = String(renderSafe(maestroAnalysis.final_prompt)).length;
+                          const over = len > 1000;
+                          return (
+                            <span className={`text-[9px] font-mono font-bold px-2 py-0.5 rounded-full ${over ? 'bg-red-100 text-red-700' : 'bg-black/5 text-slate-600'}`}>
+                              {len}/1000 chars
+                            </span>
+                          );
+                        })()}
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <button onClick={saveToLibrary} className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl font-black text-[10px] uppercase transition-all shadow-md active:scale-95 ${saveSuccess ? 'bg-green-100 text-green-700' : 'bg-orange-500 text-black hover:bg-black hover:text-orange-500'}`}>
                           {saveSuccess ? <><CheckCheck className="w-4 h-4" /> Guardado!</> : <><Save className="w-4 h-4" /> Guardar</>}
                         </button>
-                        <button onClick={() => copyPrompt(maestroAnalysis.final_prompt)} className="flex items-center gap-2 bg-black text-white px-5 py-2.5 rounded-2xl text-[10px] font-black uppercase hover:bg-slate-800 transition-all shadow-lg active:scale-95">
+                        <button onClick={() => copyPrompt(maestroAnalysis.final_prompt)} className="flex items-center gap-2 bg-black text-white px-4 py-2.5 rounded-2xl text-[10px] font-black uppercase hover:bg-slate-800 transition-all shadow-lg active:scale-95">
                           {copySuccess ? <><CheckCheck className="w-4 h-4 text-green-400" /> Copiado!</> : <><CopyIcon className="w-4 h-4" /> Copiar Prompt</>}
+                        </button>
+                        <button onClick={copySunoBundle} className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-[10px] font-black uppercase transition-all shadow-lg active:scale-95 ${sunoBundleCopied ? 'bg-emerald-600 text-white' : 'bg-gradient-to-r from-orange-600 to-amber-500 text-black hover:opacity-90'}`}>
+                          {sunoBundleCopied ? <><CheckCheck className="w-4 h-4" /> Pacote Suno Copiado!</> : <><Sparkles className="w-4 h-4" /> Copiar Tudo p/ Suno</>}
                         </button>
                       </div>
                     </div>
-                    <div className="bg-black/5 p-6 rounded-2xl font-mono text-xs select-all whitespace-pre-wrap leading-relaxed shadow-inner border border-black/5 mb-6">
+                    <div className="bg-black/5 p-6 rounded-2xl font-mono text-xs select-all whitespace-pre-wrap leading-relaxed shadow-inner border border-black/5 mb-4">
                       {renderSafe(maestroAnalysis.final_prompt)}
                     </div>
+                    {maestroAnalysis.final_prompt_pt && (
+                      <div className="bg-slate-100 p-4 rounded-2xl border border-slate-200 mb-6">
+                        <span className="text-[9px] font-black uppercase tracking-wider text-slate-500 block mb-1">
+                          Tradução em Português (Conferência)
+                        </span>
+                        <p className="text-xs text-slate-700 leading-relaxed">
+                          {renderSafe(maestroAnalysis.final_prompt_pt)}
+                        </p>
+                      </div>
+                    )}
 
                     {/* ESTRUTURA MUSICAL (SE HOUVER) */}
                     {maestroAnalysis.musical_structure && (
@@ -3545,7 +4032,18 @@ function App() {
                     {maestroAnalysis.style_tags && (
                       <div className="mt-6 pt-6 border-t border-black/5">
                         <div className="flex items-center justify-between mb-3">
-                          <span className="text-[9px] font-black uppercase opacity-40 tracking-widest">Suno / Udio Style Tags</span>
+                          <div className="flex items-center gap-2">
+                            <span className="text-[9px] font-black uppercase opacity-40 tracking-widest">Suno / Udio Style Tags</span>
+                            {(() => {
+                              const tagLen = String(renderSafe(maestroAnalysis.style_tags)).length;
+                              const overLimit = tagLen > 120;
+                              return (
+                                <span className={`text-[8.5px] font-mono font-bold px-2 py-0.5 rounded-full ${overLimit ? 'bg-red-100 text-red-700' : 'bg-orange-100 text-orange-700'}`}>
+                                  {tagLen}/120 chars{overLimit ? ' (acima do ideal)' : ''}
+                                </span>
+                              );
+                            })()}
+                          </div>
                           <button onClick={() => copyPrompt(maestroAnalysis.style_tags)} className="text-[9px] font-black text-orange-600 uppercase hover:underline">
                             {copySuccess ? 'Copiado!' : 'Copiar Tags'}
                           </button>
@@ -3752,10 +4250,7 @@ function App() {
                             {baseGenre}
                           </span>
                           <button 
-                            onClick={() => {
-                              setBaseGenre('');
-                              if (activeTab === 'MANUAL') setUserQuery('');
-                            }}
+                            onClick={() => setBaseGenre('')}
                             className="text-slate-400 hover:text-white transition-colors p-1 cursor-pointer"
                             title="Limpar gênero principal"
                           >
@@ -3896,10 +4391,8 @@ function App() {
                                   } else if (activeTab === 'INFLUÊNCIA') {
                                     setBaseGenre(prev => (prev === genre ? '' : genre));
                                   } else {
-                                    setUserQuery(`Música estilo ${genre}`);
-                                    setBaseGenre(genre);
+                                    setBaseGenre(prev => (prev === genre ? '' : genre));
                                     setActiveTab('MANUAL');
-                                    window.scrollTo({ top: 0, behavior: 'smooth' });
                                   }
                                 }}
                                 className={`px-3 py-1.5 border rounded-lg text-[10px] font-bold transition-all cursor-pointer shadow-sm active:scale-95 whitespace-nowrap flex items-center gap-1.5 ${
@@ -3969,30 +4462,68 @@ function App() {
       </main>
 
       {/* BIBLIOTECA LOCAL */}
-      {savedPrompts.length > 0 && (
-        <section className="max-w-6xl mx-auto mt-20 border-t border-white/10 pt-16">
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-10 gap-6">
+      <section className="max-w-6xl mx-auto mt-20 border-t border-white/10 pt-16">
+        <input
+          ref={importInputRef}
+          type="file"
+          accept="application/json,.json"
+          className="hidden"
+          onChange={handleImportHistory}
+        />
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-10 gap-6">
+          <div className="flex items-center gap-3">
             <h2 className="text-xl font-black text-white uppercase tracking-tighter flex items-center gap-3">
               <History className="w-6 h-6 text-orange-500" /> Histórico de Sessões
             </h2>
-
-            <div className="flex flex-col md:flex-row gap-4 w-full md:w-auto">
-               <div className="relative group w-full md:w-64">
-                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 group-focus-within:text-orange-500 transition-colors" />
-                  <input 
-                    type="text"
-                    placeholder="Buscar prompt ou gênero..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="w-full bg-white/5 border border-white/5 rounded-2xl py-3 pl-12 pr-4 text-xs font-bold text-white outline-none focus:border-orange-500/30 transition-all"
-                  />
-               </div>
-               <span className="text-[10px] font-bold text-slate-500 uppercase px-4 py-3 bg-white/5 rounded-full border border-white/5 whitespace-nowrap">
-                 {savedPrompts.length} Prompts Guardados
-               </span>
-            </div>
+            {importStatus && (
+              <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-3 py-1 rounded-full">
+                {importStatus}
+              </span>
+            )}
           </div>
 
+          <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+            {savedPrompts.length > 0 && (
+              <div className="relative group w-full md:w-56">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 group-focus-within:text-orange-500 transition-colors" />
+                <input 
+                  type="text"
+                  placeholder="Buscar prompt ou gênero..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full bg-white/5 border border-white/5 rounded-2xl py-2.5 pl-11 pr-4 text-xs font-bold text-white outline-none focus:border-orange-500/30 transition-all"
+                />
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => importInputRef.current?.click()}
+              className="px-4 py-2.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-black uppercase text-slate-300 hover:text-white transition-all flex items-center gap-1.5 cursor-pointer"
+            >
+              <Upload className="w-3.5 h-3.5 text-orange-400" /> Importar (.json)
+            </button>
+            {savedPrompts.length > 0 && (
+              <>
+                <button
+                  type="button"
+                  onClick={handleExportHistory}
+                  className="px-4 py-2.5 rounded-2xl bg-orange-500/15 hover:bg-orange-500 border border-orange-500/30 text-[10px] font-black uppercase text-orange-300 hover:text-black transition-all flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Save className="w-3.5 h-3.5" /> Exportar Backup (.json)
+                </button>
+                <span className="text-[10px] font-bold text-slate-500 uppercase px-4 py-2.5 bg-white/5 rounded-full border border-white/5 whitespace-nowrap">
+                  {savedPrompts.length} Guardados
+                </span>
+              </>
+            )}
+          </div>
+        </div>
+
+        {savedPrompts.length === 0 ? (
+          <div className="bg-[#161616]/50 border border-dashed border-white/10 rounded-3xl p-8 text-center text-xs text-slate-500">
+            Nenhum prompt guardado neste navegador ainda. Gere um prompt e clique em <strong>Guardar</strong>, ou importe um backup <code>.json</code>.
+          </div>
+        ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {savedPrompts
               .filter(p => 
@@ -4050,8 +4581,8 @@ function App() {
               </div>
             ))}
           </div>
-        </section>
-      )}
+        )}
+      </section>
 
       {/* MODAL PROGGEN */}
       {/* MODAL GUITAR RIG PRO */}

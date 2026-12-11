@@ -32,7 +32,7 @@ export default function GuitarRigModal({
 
   // Estado do Rig em Edição
   const [rigState, setRigState] = useState(() => {
-    if (currentRig) return { ...currentRig };
+    if (currentRig) return { cleanMode: false, ...currentRig };
     // Padrão: Nile Rodgers Funk/Pop
     return {
       modelId: 'stratocaster',
@@ -41,10 +41,31 @@ export default function GuitarRigModal({
       ampId: 'fender_twin',
       pedals: ['compressor', 'chorus', 'spring_reverb'],
       techniqueId: 'funk_scratch',
+      cleanMode: false,
       isPreset: false,
       presetName: ''
     };
   });
+
+  const gainPedalIds = useMemo(
+    () => new Set((PEDALBOARD_CATEGORIES.gain?.pedals || []).map(p => p.id)),
+    []
+  );
+
+  const toggleCleanMode = () => {
+    setRigState(prev => {
+      const nextClean = !prev.cleanMode;
+      return {
+        ...prev,
+        cleanMode: nextClean,
+        ampId: nextClean ? 'fender_twin' : prev.ampId,
+        pedals: nextClean ? prev.pedals.filter(id => !gainPedalIds.has(id)) : prev.pedals,
+        isPreset: false,
+        presetName: '',
+        tagsDescription: ''
+      };
+    });
+  };
 
   if (!isOpen) return null;
 
@@ -106,7 +127,7 @@ export default function GuitarRigModal({
     onApplyRig({
       ...rigState,
       fullPromptText,
-      displaySummary: `${selectedModel.shortName} + ${selectedAmp.shortName} (${activePedalObjects.length} pedais)`
+      displaySummary: `${rigState.cleanMode ? 'Clean • ' : ''}${selectedModel.shortName} + ${selectedAmp.shortName} (${activePedalObjects.length} pedais)`
     });
     onClose();
   };
@@ -185,6 +206,19 @@ export default function GuitarRigModal({
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleCleanMode}
+              className={`px-3 py-2 rounded-xl border text-xs font-black uppercase transition-all flex items-center gap-1.5 cursor-pointer ${
+                rigState.cleanMode
+                  ? 'bg-emerald-500 border-emerald-400 text-black shadow-lg shadow-emerald-500/20'
+                  : 'bg-white/5 border-white/10 text-slate-300 hover:border-emerald-500/40 hover:text-emerald-300'
+              }`}
+              title="Alternador Clean: força timbre limpo sem overdrive/distorção/fuzz"
+            >
+              <span>✨</span>
+              <span>{rigState.cleanMode ? 'Clean Ativo' : 'Modo Clean'}</span>
+            </button>
             <button
               onClick={handleResetRig}
               className="px-3 py-1.5 rounded-xl border border-white/10 text-slate-400 hover:text-red-400 hover:border-red-500/30 text-[10px] font-bold uppercase transition-all flex items-center gap-1"
