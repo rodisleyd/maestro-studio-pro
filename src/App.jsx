@@ -583,194 +583,6 @@ function App() {
   const [sunoBundleCopied, setSunoBundleCopied] = useState(false);
   const [importStatus, setImportStatus] = useState('');
   const importInputRef = useRef(null);
-
-  // DETECTOR DE CONFLITOS EM TEMPO REAL
-  const detectedConflicts = useMemo(() => {
-    const conflicts = [];
-    const hasChip = (id) => selectedExclusionChips.includes(id);
-
-    // 1. Sem distorção vs pedais/efeitos de ganho ou Guitar Rig com ganho
-    const gainSelected = selectedInstruments.filter(i => ['Overdrive', 'Distortion', 'Fuzz'].includes(i));
-    const rigHasGain = activeGuitarRig && !activeGuitarRig.cleanMode && (activeGuitarRig.pedals || []).some(p => ['overdrive', 'distortion', 'fuzz', 'high_gain'].includes(p));
-    if (hasChip('no_distortion') && (gainSelected.length > 0 || rigHasGain)) {
-      conflicts.push({
-        id: 'distortion_conflict',
-        title: 'Conflito: Sem Distorção × Ganho/Fuzz',
-        detail: `Você excluiu distorção, mas selecionou ${gainSelected.length > 0 ? gainSelected.join(', ') : 'Guitar Rig com overdrive/distorção'}.`,
-        actions: [
-          {
-            label: 'Manter Clean (Remover ganho)',
-            onResolve: () => {
-              setSelectedInstruments(prev => prev.filter(i => !['Overdrive', 'Distortion', 'Fuzz'].includes(i)));
-              if (rigHasGain) {
-                setActiveGuitarRig(prev => prev ? { ...prev, cleanMode: true, pedals: (prev.pedals || []).filter(p => !['overdrive', 'distortion', 'fuzz', 'high_gain'].includes(p)) } : null);
-              }
-            }
-          },
-          {
-            label: 'Manter Distorção (Remover exclusão)',
-            onResolve: () => setSelectedExclusionChips(prev => prev.filter(id => id !== 'no_distortion'))
-          }
-        ]
-      });
-    }
-
-    // 2. Sem bateria vs bateria/percussão selecionada
-    const drumItems = new Set([
-      'Bateria Acústica (Kit Completo)', 'Caixa', 'Bumbo', 'Chimbal', 'Tons', 'Surdo', 'Crash', 'Ride',
-      'Ghost Notes', 'Rimshot', 'Pandeiro', 'Surdo de Samba', 'Tamborim', 'Congas', 'Bongôs', 'Timbales',
-      'Cajón', 'Drum Machine', 'Pads Eletrônicos', 'Vocal Percussion'
-    ]);
-    const drumsSelected = selectedInstruments.filter(i => drumItems.has(i));
-    if (hasChip('no_drums') && drumsSelected.length > 0) {
-      conflicts.push({
-        id: 'drums_conflict',
-        title: 'Conflito: Sem Bateria × Percussão selecionada',
-        detail: `Você excluiu bateria/percussão, mas marcou: ${drumsSelected.join(', ')}.`,
-        actions: [
-          {
-            label: 'Manter Sem Bateria',
-            onResolve: () => setSelectedInstruments(prev => prev.filter(i => !drumItems.has(i)))
-          },
-          {
-            label: 'Manter Instrumentos (Remover exclusão)',
-            onResolve: () => setSelectedExclusionChips(prev => prev.filter(id => id !== 'no_drums'))
-          }
-        ]
-      });
-    }
-
-    // 3. 100% Instrumental vs Arquétipo/Textura Vocal/Acapella
-    if ((hasChip('no_vocals') || vocalLanguage === 'instrumental') && (vocalArchetype || vocalTextures.length > 0 || introStyle === 'acapella')) {
-      conflicts.push({
-        id: 'vocal_conflict',
-        title: 'Conflito: Instrumental × Configurações Vocais',
-        detail: 'Modo instrumental ativo junto com Arquétipo Vocal, Textura ou Intro Acapella.',
-        actions: [
-          {
-            label: 'Manter 100% Instrumental',
-            onResolve: () => {
-              setVocalArchetype('');
-              setVocalTextures([]);
-              if (introStyle === 'acapella') setIntroStyle('');
-            }
-          },
-          {
-            label: 'Permitir Vocais',
-            onResolve: () => {
-              setSelectedExclusionChips(prev => prev.filter(id => id !== 'no_vocals'));
-              if (vocalLanguage === 'instrumental') setVocalLanguage('auto');
-            }
-          }
-        ]
-      });
-    }
-
-    // 4. Sem Eletrônicos vs Gênero Eletrônico / Synths
-    const synthItems = selectedInstruments.filter(i => ['Synth Lead', 'Synth Pad', 'Synth Bass', 'Arpeggiator', 'Wavetable Synth', 'Modular Synth', 'FM Synth', 'Vocoder', 'Drum Machine'].includes(i));
-    const isElectronicGenre = GENRES_BY_CATEGORY['Eletrônico']?.includes(baseGenre);
-    if (hasChip('no_electronic') && (synthItems.length > 0 || isElectronicGenre)) {
-      conflicts.push({
-        id: 'electronic_conflict',
-        title: 'Conflito: Sem Eletrônicos × Synths/Gênero',
-        detail: `Exclusão de eletrônicos ativa junto com ${isElectronicGenre ? `gênero ${baseGenre}` : synthItems.join(', ')}.`,
-        actions: [
-          {
-            label: 'Manter 100% Orgânico',
-            onResolve: () => {
-              setSelectedInstruments(prev => prev.filter(i => !synthItems.includes(i)));
-              if (isElectronicGenre) setBaseGenre('');
-            }
-          },
-          {
-            label: 'Permitir Eletrônicos',
-            onResolve: () => setSelectedExclusionChips(prev => prev.filter(id => id !== 'no_electronic'))
-          }
-        ]
-      });
-    }
-
-    // 5. Sem Orquestra vs Instrumentos Orquestrais
-    const orchItems = selectedInstruments.filter(i => ['Violino', 'Viola', 'Cello', 'Seção de Cordas', 'Quarteto de Cordas', 'Trompete', 'Trombone', 'Tímpanos', 'Harpa Orquestral'].includes(i));
-    if (hasChip('no_orchestra') && orchItems.length > 0) {
-      conflicts.push({
-        id: 'orchestra_conflict',
-        title: 'Conflito: Sem Orquestra × Cordas/Metais',
-        detail: `Você excluiu orquestra, mas selecionou: ${orchItems.join(', ')}.`,
-        actions: [
-          {
-            label: 'Manter Sem Orquestra',
-            onResolve: () => setSelectedInstruments(prev => prev.filter(i => !orchItems.includes(i)))
-          },
-          {
-            label: 'Permitir Orquestra',
-            onResolve: () => setSelectedExclusionChips(prev => prev.filter(id => id !== 'no_orchestra'))
-          }
-        ]
-      });
-    }
-
-    // 6. Modo Minimalista vs muitos instrumentos
-    if (generationMode === 'minimalista' && selectedInstruments.length > 2) {
-      conflicts.push({
-        id: 'minimalist_conflict',
-        title: 'Conflito: Modo Minimalista × +2 Instrumentos',
-        detail: `O modo Minimalista limita a até 2 instrumentos, mas há ${selectedInstruments.length} selecionados.`,
-        actions: [
-          {
-            label: 'Manter só os 2 primeiros',
-            onResolve: () => setSelectedInstruments(prev => prev.slice(0, 2))
-          },
-          {
-            label: 'Mudar para Inteligente',
-            onResolve: () => setGenerationMode('inteligente')
-          }
-        ]
-      });
-    }
-
-    return conflicts;
-  }, [selectedExclusionChips, selectedInstruments, activeGuitarRig, vocalArchetype, vocalTextures, vocalLanguage, introStyle, baseGenre, generationMode]);
-
-  // RESUMO DO QUE SERÁ / FOI APLICADO
-  const appliedSummaryItems = useMemo(() => {
-    const items = [];
-    items.push({ label: 'Aba', value: activeTab });
-    if (activeTab === 'INFLUÊNCIA' && referenceInput.trim()) {
-      items.push({ label: 'Referência', value: referenceInput.trim() });
-    }
-    if (baseGenre) items.push({ label: 'Gênero Base', value: baseGenre });
-    if (secondaryGenre.trim()) items.push({ label: 'Fusão', value: secondaryGenre.trim() });
-    if (exactBpm) {
-      items.push({ label: 'BPM (Travado)', value: `${exactBpm} BPM` });
-    } else if (selectedBpm) {
-      items.push({ label: 'Andamento', value: selectedBpm });
-    }
-    if (musicalKey) items.push({ label: 'Tom (Travado)', value: `${musicalKey} ${keyMode}` });
-    if (emotion) items.push({ label: 'Emoção', value: emotion });
-    const vocalLangLabel = vocalLanguage === 'pt-br' ? 'PT-BR' : vocalLanguage === 'en' ? 'EN' : vocalLanguage === 'instrumental' ? 'Instrumental' : '';
-    if (vocalArchetype || vocalLangLabel) {
-      items.push({ label: 'Voz', value: [vocalArchetype, vocalLangLabel].filter(Boolean).join(' • ') });
-    }
-    const instCount = selectedInstruments.length + (activeGuitarRig ? 1 : 0) + (activeAcousticRig ? 1 : 0) + (activeKeyboardRig ? 1 : 0);
-    if (instCount > 0) {
-      const rigLabels = [
-        activeGuitarRig ? `Guitar Rig${activeGuitarRig.cleanMode ? ' (Clean)' : ''}` : '',
-        activeAcousticRig ? 'Violão PRO' : '',
-        activeKeyboardRig ? 'Teclado PRO' : '',
-        ...selectedInstruments
-      ].filter(Boolean);
-      items.push({ label: 'Instrumentos', value: rigLabels.slice(0, 4).join(', ') + (rigLabels.length > 4 ? ` +${rigLabels.length - 4}` : '') });
-    }
-    if (introStyle) {
-      const introObj = INTRO_STYLES.find(s => s.id === introStyle);
-      items.push({ label: 'Intro', value: `${introObj?.label || introStyle}${introStyle === 'buildup' && introSoftEntry ? ' + Entrada Suave' : ''}` });
-    }
-    if (selectedExclusionChips.length > 0 || negativePrompt.trim()) {
-      items.push({ label: 'Exclusões', value: `${selectedExclusionChips.length} filtro(s)${negativePrompt.trim() ? ' + manual' : ''}` });
-    }
-    return items;
-  }, [activeTab, referenceInput, baseGenre, secondaryGenre, exactBpm, selectedBpm, musicalKey, keyMode, emotion, vocalArchetype, vocalLanguage, selectedInstruments, activeGuitarRig, activeAcousticRig, activeKeyboardRig, introStyle, introSoftEntry, selectedExclusionChips, negativePrompt]);
   const [smartSuggestion, setSmartSuggestion] = useState(null);
   const audioPreviewRef = useRef(null);
   const [activePreviewGenre, setActivePreviewGenre] = useState(null);
@@ -876,6 +688,188 @@ function App() {
     lyrics: { text: '', analyzeMetric: false },
     extra: { highlightedWords: '', unchangeableParts: '', keyMoment: '' }
   });
+
+  // DETECTOR DE CONFLITOS EM TEMPO REAL
+  const detectedConflicts = useMemo(() => {
+    const conflicts = [];
+    const hasChip = (id) => selectedExclusionChips.includes(id);
+
+    const gainSelected = selectedInstruments.filter(i => ['Overdrive', 'Distortion', 'Fuzz'].includes(i));
+    const rigHasGain = activeGuitarRig && !activeGuitarRig.cleanMode && (activeGuitarRig.pedals || []).some(p => ['overdrive', 'distortion', 'fuzz', 'high_gain'].includes(p));
+    if (hasChip('no_distortion') && (gainSelected.length > 0 || rigHasGain)) {
+      conflicts.push({
+        id: 'distortion_conflict',
+        title: 'Conflito: Sem Distorção × Ganho/Fuzz',
+        detail: `Você excluiu distorção, mas selecionou ${gainSelected.length > 0 ? gainSelected.join(', ') : 'Guitar Rig com overdrive/distorção'}.`,
+        actions: [
+          {
+            label: 'Manter Clean (Remover ganho)',
+            onResolve: () => {
+              setSelectedInstruments(prev => prev.filter(i => !['Overdrive', 'Distortion', 'Fuzz'].includes(i)));
+              if (rigHasGain) {
+                setActiveGuitarRig(prev => prev ? { ...prev, cleanMode: true, pedals: (prev.pedals || []).filter(p => !['overdrive', 'distortion', 'fuzz', 'high_gain'].includes(p)) } : null);
+              }
+            }
+          },
+          {
+            label: 'Manter Distorção (Remover exclusão)',
+            onResolve: () => setSelectedExclusionChips(prev => prev.filter(id => id !== 'no_distortion'))
+          }
+        ]
+      });
+    }
+
+    const drumItems = new Set([
+      'Bateria Acústica (Kit Completo)', 'Caixa', 'Bumbo', 'Chimbal', 'Tons', 'Surdo', 'Crash', 'Ride',
+      'Ghost Notes', 'Rimshot', 'Pandeiro', 'Surdo de Samba', 'Tamborim', 'Congas', 'Bongôs', 'Timbales',
+      'Cajón', 'Drum Machine', 'Pads Eletrônicos', 'Vocal Percussion'
+    ]);
+    const drumsSelected = selectedInstruments.filter(i => drumItems.has(i));
+    if (hasChip('no_drums') && drumsSelected.length > 0) {
+      conflicts.push({
+        id: 'drums_conflict',
+        title: 'Conflito: Sem Bateria × Percussão selecionada',
+        detail: `Você excluiu bateria/percussão, mas marcou: ${drumsSelected.join(', ')}.`,
+        actions: [
+          {
+            label: 'Manter Sem Bateria',
+            onResolve: () => setSelectedInstruments(prev => prev.filter(i => !drumItems.has(i)))
+          },
+          {
+            label: 'Manter Instrumentos (Remover exclusão)',
+            onResolve: () => setSelectedExclusionChips(prev => prev.filter(id => id !== 'no_drums'))
+          }
+        ]
+      });
+    }
+
+    if ((hasChip('no_vocals') || vocalLanguage === 'instrumental') && (vocalArchetype || vocalTextures.length > 0 || introStyle === 'acapella')) {
+      conflicts.push({
+        id: 'vocal_conflict',
+        title: 'Conflito: Instrumental × Configurações Vocais',
+        detail: 'Modo instrumental ativo junto com Arquétipo Vocal, Textura ou Intro Acapella.',
+        actions: [
+          {
+            label: 'Manter 100% Instrumental',
+            onResolve: () => {
+              setVocalArchetype('');
+              setVocalTextures([]);
+              if (introStyle === 'acapella') setIntroStyle('');
+            }
+          },
+          {
+            label: 'Permitir Vocais',
+            onResolve: () => {
+              setSelectedExclusionChips(prev => prev.filter(id => id !== 'no_vocals'));
+              if (vocalLanguage === 'instrumental') setVocalLanguage('auto');
+            }
+          }
+        ]
+      });
+    }
+
+    const synthItems = selectedInstruments.filter(i => ['Synth Lead', 'Synth Pad', 'Synth Bass', 'Arpeggiator', 'Wavetable Synth', 'Modular Synth', 'FM Synth', 'Vocoder', 'Drum Machine'].includes(i));
+    const isElectronicGenre = GENRES_BY_CATEGORY['Eletrônico']?.includes(baseGenre);
+    if (hasChip('no_electronic') && (synthItems.length > 0 || isElectronicGenre)) {
+      conflicts.push({
+        id: 'electronic_conflict',
+        title: 'Conflito: Sem Eletrônicos × Synths/Gênero',
+        detail: `Exclusão de eletrônicos ativa junto com ${isElectronicGenre ? `gênero ${baseGenre}` : synthItems.join(', ')}.`,
+        actions: [
+          {
+            label: 'Manter 100% Orgânico',
+            onResolve: () => {
+              setSelectedInstruments(prev => prev.filter(i => !synthItems.includes(i)));
+              if (isElectronicGenre) setBaseGenre('');
+            }
+          },
+          {
+            label: 'Permitir Eletrônicos',
+            onResolve: () => setSelectedExclusionChips(prev => prev.filter(id => id !== 'no_electronic'))
+          }
+        ]
+      });
+    }
+
+    const orchItems = selectedInstruments.filter(i => ['Violino', 'Viola', 'Cello', 'Seção de Cordas', 'Quarteto de Cordas', 'Trompete', 'Trombone', 'Tímpanos', 'Harpa Orquestral'].includes(i));
+    if (hasChip('no_orchestra') && orchItems.length > 0) {
+      conflicts.push({
+        id: 'orchestra_conflict',
+        title: 'Conflito: Sem Orquestra × Cordas/Metais',
+        detail: `Você excluiu orquestra, mas selecionou: ${orchItems.join(', ')}.`,
+        actions: [
+          {
+            label: 'Manter Sem Orquestra',
+            onResolve: () => setSelectedInstruments(prev => prev.filter(i => !orchItems.includes(i)))
+          },
+          {
+            label: 'Permitir Orquestra',
+            onResolve: () => setSelectedExclusionChips(prev => prev.filter(id => id !== 'no_orchestra'))
+          }
+        ]
+      });
+    }
+
+    if (generationMode === 'minimalista' && selectedInstruments.length > 2) {
+      conflicts.push({
+        id: 'minimalist_conflict',
+        title: 'Conflito: Modo Minimalista × +2 Instrumentos',
+        detail: `O modo Minimalista limita a até 2 instrumentos, mas há ${selectedInstruments.length} selecionados.`,
+        actions: [
+          {
+            label: 'Manter só os 2 primeiros',
+            onResolve: () => setSelectedInstruments(prev => prev.slice(0, 2))
+          },
+          {
+            label: 'Mudar para Inteligente',
+            onResolve: () => setGenerationMode('inteligente')
+          }
+        ]
+      });
+    }
+
+    return conflicts;
+  }, [selectedExclusionChips, selectedInstruments, activeGuitarRig, vocalArchetype, vocalTextures, vocalLanguage, introStyle, baseGenre, generationMode]);
+
+  // RESUMO DO QUE SERÁ / FOI APLICADO
+  const appliedSummaryItems = useMemo(() => {
+    const items = [];
+    items.push({ label: 'Aba', value: activeTab });
+    if (activeTab === 'INFLUÊNCIA' && referenceInput.trim()) {
+      items.push({ label: 'Referência', value: referenceInput.trim() });
+    }
+    if (baseGenre) items.push({ label: 'Gênero Base', value: baseGenre });
+    if (secondaryGenre.trim()) items.push({ label: 'Fusão', value: secondaryGenre.trim() });
+    if (exactBpm) {
+      items.push({ label: 'BPM (Travado)', value: `${exactBpm} BPM` });
+    } else if (selectedBpm) {
+      items.push({ label: 'Andamento', value: selectedBpm });
+    }
+    if (musicalKey) items.push({ label: 'Tom (Travado)', value: `${musicalKey} ${keyMode}` });
+    if (emotion) items.push({ label: 'Emoção', value: emotion });
+    const vocalLangLabel = vocalLanguage === 'pt-br' ? 'PT-BR' : vocalLanguage === 'en' ? 'EN' : vocalLanguage === 'instrumental' ? 'Instrumental' : '';
+    if (vocalArchetype || vocalLangLabel) {
+      items.push({ label: 'Voz', value: [vocalArchetype, vocalLangLabel].filter(Boolean).join(' • ') });
+    }
+    const instCount = selectedInstruments.length + (activeGuitarRig ? 1 : 0) + (activeAcousticRig ? 1 : 0) + (activeKeyboardRig ? 1 : 0);
+    if (instCount > 0) {
+      const rigLabels = [
+        activeGuitarRig ? `Guitar Rig${activeGuitarRig.cleanMode ? ' (Clean)' : ''}` : '',
+        activeAcousticRig ? 'Violão PRO' : '',
+        activeKeyboardRig ? 'Teclado PRO' : '',
+        ...selectedInstruments
+      ].filter(Boolean);
+      items.push({ label: 'Instrumentos', value: rigLabels.slice(0, 4).join(', ') + (rigLabels.length > 4 ? ` +${rigLabels.length - 4}` : '') });
+    }
+    if (introStyle) {
+      const introObj = INTRO_STYLES.find(s => s.id === introStyle);
+      items.push({ label: 'Intro', value: `${introObj?.label || introStyle}${introStyle === 'buildup' && introSoftEntry ? ' + Entrada Suave' : ''}` });
+    }
+    if (selectedExclusionChips.length > 0 || negativePrompt.trim()) {
+      items.push({ label: 'Exclusões', value: `${selectedExclusionChips.length} filtro(s)${negativePrompt.trim() ? ' + manual' : ''}` });
+    }
+    return items;
+  }, [activeTab, referenceInput, baseGenre, secondaryGenre, exactBpm, selectedBpm, musicalKey, keyMode, emotion, vocalArchetype, vocalLanguage, selectedInstruments, activeGuitarRig, activeAcousticRig, activeKeyboardRig, introStyle, introSoftEntry, selectedExclusionChips, negativePrompt]);
 
   const handleMagicGenerator = () => {
     setShowProggenModal(true);
