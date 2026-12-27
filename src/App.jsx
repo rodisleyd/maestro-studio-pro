@@ -209,6 +209,111 @@ const GROOVES = ['STRAIGHT', 'SWING', 'SHUFFLE', 'FUNK GROOVE', 'HALF-TIME', 'DO
 
 const EMOTIONS = ['ALEGRE', 'MELANCÓLICO', 'TENSO', 'ÉPICO', 'NOSTÁLGICO', 'ENERGÉTICO'];
 
+// HARMONIA (MVP TEXTO - SUNO FREE)
+const HARMONY_SECTIONS = [
+  { id: 'intro', label: 'Intro', enLabel: 'Intro' },
+  { id: 'verse', label: 'Verso', enLabel: 'Verse' },
+  { id: 'preChorus', label: 'Pré-refrão', enLabel: 'Pre-Chorus' },
+  { id: 'chorus', label: 'Refrão', enLabel: 'Chorus' },
+  { id: 'bridge', label: 'Ponte', enLabel: 'Bridge' },
+  { id: 'outro', label: 'Final', enLabel: 'Outro' }
+];
+
+const EMPTY_HARMONY = { intro: '', verse: '', preChorus: '', chorus: '', bridge: '', outro: '' };
+
+const NOTE_TO_PC = {
+  C: 0, 'B#': 0,
+  'C#': 1, DB: 1,
+  D: 2,
+  'D#': 3, EB: 3,
+  E: 4, FB: 4,
+  F: 5, 'E#': 5,
+  'F#': 6, GB: 6,
+  G: 7,
+  'G#': 8, AB: 8,
+  A: 9,
+  'A#': 10, BB: 10,
+  B: 11, CB: 11
+};
+
+const SHARP_NOTES_H = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const FLAT_NOTES_H = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+
+function formatNoteToken(raw) {
+  if (!raw) return '';
+  const letter = raw[0].toUpperCase();
+  const accidental = raw.slice(1) === '#' ? '#' : raw.slice(1).toLowerCase() === 'b' ? 'b' : '';
+  return `${letter}${accidental}`;
+}
+
+function normalizeChordToken(raw) {
+  const cleaned = String(raw || '').trim();
+  if (!cleaned) return '';
+  const match = cleaned.match(/^([A-Ga-g][#b]?)(maj9|maj7|maj|m7b5|min7|min|m9|m7|m6|m|dim7|dim|aug|sus4|sus2|sus|add11|add9|13|11|9|7|6|5)?(?:\/([A-Ga-g][#b]?))?$/i);
+  if (!match) return cleaned;
+  const root = formatNoteToken(match[1]);
+  const quality = match[2] ? match[2].toLowerCase() : '';
+  const bass = match[3] ? `/${formatNoteToken(match[3])}` : '';
+  return `${root}${quality}${bass}`;
+}
+
+function parseHarmonyChords(rawText) {
+  if (!rawText || typeof rawText !== 'string') return [];
+  const rough = rawText.trim().split(/[\s\-|,;]+/).filter(Boolean);
+  const slashChordRe = /^[A-Ga-g][#b]?(?:maj9|maj7|maj|m7b5|min7|min|m9|m7|m6|m|dim7|dim|aug|sus4|sus2|sus|add11|add9|13|11|9|7|6|5)?\/[A-Ga-g][#b]?$/i;
+  const result = [];
+  rough.forEach(part => {
+    if (!part.includes('/')) {
+      const norm = normalizeChordToken(part);
+      if (norm) result.push(norm);
+    } else if (slashChordRe.test(part)) {
+      result.push(normalizeChordToken(part));
+    } else {
+      part.split('/').filter(Boolean).forEach(sub => {
+        const norm = normalizeChordToken(sub);
+        if (norm) result.push(norm);
+      });
+    }
+  });
+  return result;
+}
+
+function formatHarmonyDisplay(rawText) {
+  return parseHarmonyChords(rawText).join(' - ');
+}
+
+function getDiatonicChordsForKey(rootKey, mode) {
+  if (!rootKey) return [];
+  const normRoot = formatNoteToken(rootKey);
+  const pc = NOTE_TO_PC[normRoot.toUpperCase()];
+  if (pc === undefined) return [];
+  const useFlats = normRoot.includes('b') || normRoot === 'F';
+  const noteNames = useFlats ? FLAT_NOTES_H : SHARP_NOTES_H;
+  const isMinor = mode === 'MENOR';
+  const intervals = isMinor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11];
+  const qualities = isMinor ? ['m', 'dim', '', 'm', 'm', '', ''] : ['', 'm', 'm', '', '', 'm', 'dim'];
+  return intervals.map((step, i) => `${noteNames[(pc + step) % 12]}${qualities[i]}`);
+}
+
+function getOutOfKeyChords(chords, rootKey, mode) {
+  if (!rootKey || !Array.isArray(chords) || chords.length === 0) return [];
+  const normRoot = formatNoteToken(rootKey);
+  const rootPc = NOTE_TO_PC[normRoot.toUpperCase()];
+  if (rootPc === undefined) return [];
+  const intervals = mode === 'MENOR' ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11];
+  const scalePcs = new Set(intervals.map(step => (rootPc + step) % 12));
+  const out = [];
+  chords.forEach(chord => {
+    const m = chord.match(/^([A-Ga-g][#b]?)/);
+    if (!m) return;
+    const cPc = NOTE_TO_PC[formatNoteToken(m[1]).toUpperCase()];
+    if (cPc !== undefined && !scalePcs.has(cPc)) {
+      if (!out.includes(chord)) out.push(chord);
+    }
+  });
+  return out;
+}
+
 /* Map each root to its major scale notes */
 const notes = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const flats = { 'Db': 'C#', 'Eb': 'D#', 'Gb': 'F#', 'Ab': 'G#', 'Bb': 'A#' };
@@ -599,6 +704,9 @@ function App() {
   const [keyMode, setKeyMode] = useState('MAIOR');
   const [scale, setScale] = useState('');
   const [chordProgression, setChordProgression] = useState('');
+  const [harmonyBySection, setHarmonyBySection] = useState({ ...EMPTY_HARMONY });
+  const [activeHarmonySection, setActiveHarmonySection] = useState('verse');
+  const [showHarmonySection, setShowHarmonySection] = useState(false);
   const [groove, setGroove] = useState('');
   const [emotion, setEmotion] = useState('');
   const [showStructureSystem, setShowStructureSystem] = useState(false);
@@ -1083,8 +1191,34 @@ function App() {
       });
     }
 
+    // 11. Harmonia x Tom travado (acorde fora do tom)
+    if (musicalKey) {
+      HARMONY_SECTIONS.forEach(sec => {
+        const chords = parseHarmonyChords(harmonyBySection[sec.id]);
+        if (chords.length === 0) return;
+        const outOfKey = getOutOfKeyChords(chords, musicalKey, keyMode);
+        if (outOfKey.length > 0) {
+          conflicts.push({
+            id: `harmony_key_${sec.id}`,
+            signature: `harmony_key:${sec.id}:${musicalKey}:${keyMode}:${outOfKey.join(',')}`,
+            title: `Conflito: Acorde fora do tom (${sec.label})`,
+            detail: `No tom travado ${musicalKey} ${keyMode}, o(s) acorde(s) ${outOfKey.join(', ')} em ${sec.label} está(ão) fora da escala.`,
+            actions: [
+              {
+                label: 'Ajustar (Remover fora do tom)',
+                onResolve: () => {
+                  const keep = chords.filter(c => !outOfKey.includes(c));
+                  setHarmonyBySection(prev => ({ ...prev, [sec.id]: keep.join(' - ') }));
+                }
+              }
+            ]
+          });
+        }
+      });
+    }
+
     return conflicts.filter(c => !dismissedConflicts.includes(c.signature));
-  }, [selectedExclusionChips, selectedInstruments, activeGuitarRig, vocalArchetype, vocalTextures, vocalLanguage, introStyle, introDuration, baseGenre, generationMode, exactBpm, selectedBpm, emotion, activeTab, referenceInput, negativePrompt, requestedFamilies, dismissedConflicts]);
+  }, [selectedExclusionChips, selectedInstruments, activeGuitarRig, vocalArchetype, vocalTextures, vocalLanguage, introStyle, introDuration, baseGenre, generationMode, exactBpm, selectedBpm, emotion, activeTab, referenceInput, negativePrompt, requestedFamilies, dismissedConflicts, musicalKey, keyMode, harmonyBySection]);
 
   // RESUMO DO QUE SERÁ / FOI APLICADO (COM SELO DE ORIGEM E LISTA COMPLETA)
   const appliedSummaryItems = useMemo(() => {
@@ -1163,8 +1297,14 @@ function App() {
     if (selectedExclusionChips.length > 0 || negativePrompt.trim()) {
       items.push({ label: 'Exclusões', value: `${selectedExclusionChips.length} filtro(s)${negativePrompt.trim() ? ' + manual' : ''}`, source: 'Manual' });
     }
+    HARMONY_SECTIONS.forEach(sec => {
+      const formatted = formatHarmonyDisplay(harmonyBySection[sec.id]);
+      if (formatted) {
+        items.push({ label: `Harmonia (${sec.label})`, value: formatted, source: 'Manual' });
+      }
+    });
     return items;
-  }, [activeTab, referenceInput, baseGenre, secondaryGenre, exactBpm, selectedBpm, musicalKey, keyMode, scale, timeSignature, emotion, vocalArchetype, vocalLanguage, selectedInstruments, activeGuitarRig, activeAcousticRig, activeKeyboardRig, introStyle, introDuration, introSoftEntry, selectedExclusionChips, negativePrompt]);
+  }, [activeTab, referenceInput, baseGenre, secondaryGenre, exactBpm, selectedBpm, musicalKey, keyMode, scale, timeSignature, emotion, vocalArchetype, vocalLanguage, selectedInstruments, activeGuitarRig, activeAcousticRig, activeKeyboardRig, introStyle, introDuration, introSoftEntry, selectedExclusionChips, negativePrompt, harmonyBySection]);
 
   const handleMagicGenerator = () => {
     setShowProggenModal(true);
@@ -1429,6 +1569,15 @@ function App() {
       return;
     }
 
+    const filledHarmony = HARMONY_SECTIONS
+      .map(sec => ({ ...sec, chords: parseHarmonyChords(harmonyBySection[sec.id]), formatted: formatHarmonyDisplay(harmonyBySection[sec.id]) }))
+      .filter(sec => sec.chords.length > 0);
+    const hasHarmony = filledHarmony.length > 0;
+    const harmonyKeyEn = musicalKey ? `${musicalKey} ${keyMode === 'MENOR' ? 'minor' : 'major'}` : '';
+    const harmonyStylePrefix = hasHarmony
+      ? `${harmonyKeyEn ? `Key of ${harmonyKeyEn}. ` : ''}${filledHarmony.map(h => `${h.enLabel} chords: ${h.formatted}.`).join(' ')}`
+      : '';
+
     setIsGenerating(true);
     setError(null);
 
@@ -1581,6 +1730,16 @@ function App() {
 
         Escala (EXPLICITAR POR EXTENSO NO PROMPT E CAMPO KEY): ${scale || 'Automático'}
         Progressão de Acordes: ${chordProgression || 'Automático'}
+        ${hasHarmony ? `
+        --- HARMONIA DEFINIDA POR SEÇÃO (PRIORIDADE ABSOLUTA) ---
+        ${filledHarmony.map(h => `${h.enLabel} chords: ${h.formatted}`).join('\n        ')}
+        REGRAS DE HARMONIA (OBRIGATÓRIAS):
+        - Comece o "final_prompt" cedo com: "${harmonyStylePrefix}"
+        - NÃO coloque listas de acordes dentro de "style_tags" (economize caracteres; no máximo o tom).
+        - Na "musical_structure", coloque os acordes SEMPRE entre colchetes junto da tag da seção (ex.: "[Verse: Chords A - Bm - G, ...]"), NUNCA soltos no meio da letra.
+        - O baixo deve seguir as fundamentais desses acordes e os instrumentos harmônicos devem respeitar essa progressão; não invente outra progressão.
+        - Se a descrição citar acordes diferentes, esta seção Harmonia vence.
+        ` : ''}
         Groove / Feel: ${groove || 'Automático'}
         Emoção Musical: ${emotion || 'Automático'}
         --- SISTEMA DE FILTRO NEGATIVO & EXCLUSÃO INTELIGENTE ---
@@ -1697,6 +1856,45 @@ function App() {
       if (scale && result.key && !String(result.key).toLowerCase().includes(scale.toLowerCase())) {
         result.key = `${result.key} (${scale})`;
       }
+      if (hasHarmony) {
+        const keyTextForPrompt = harmonyKeyEn || String(result.key || '').replace(/\s*\(.*\)\s*$/, '').trim();
+        const enforcedPrefix = `${keyTextForPrompt ? `Key of ${keyTextForPrompt}. ` : ''}${filledHarmony.map(h => `${h.enLabel} chords: ${h.formatted}.`).join(' ')}`;
+        const currentPrompt = String(result.final_prompt || '').trim();
+        const missingSectionInPrompt = filledHarmony.some(h => !new RegExp(`${h.enLabel}\\s+chords:`, 'i').test(currentPrompt));
+        if (missingSectionInPrompt) {
+          result.final_prompt = currentPrompt ? `${enforcedPrefix} ${currentPrompt}` : enforcedPrefix;
+        }
+        if (result.musical_structure && typeof result.musical_structure === 'object') {
+          const updatedStruct = { ...result.musical_structure };
+          Object.keys(updatedStruct).forEach(secKey => {
+            const lowKey = secKey.toLowerCase();
+            const matchHarm = filledHarmony.find(h => {
+              if (h.id === 'preChorus') return lowKey.includes('pre-chorus') || lowKey.includes('pre chorus') || lowKey.includes('pré-refrão') || lowKey.includes('pre-refr');
+              if (h.id === 'chorus') return lowKey.includes('chorus') && !lowKey.includes('pre');
+              if (h.id === 'verse') return lowKey.includes('verse') || lowKey.includes('verso');
+              if (h.id === 'intro') return lowKey.includes('intro');
+              if (h.id === 'bridge') return lowKey.includes('bridge') || lowKey.includes('ponte');
+              if (h.id === 'outro') return lowKey.includes('outro') || lowKey.includes('final');
+              return false;
+            });
+            if (matchHarm && typeof updatedStruct[secKey] === 'string' && !/chords\s+[A-G]/i.test(updatedStruct[secKey])) {
+              const rawVal = updatedStruct[secKey].trim();
+              if (rawVal.startsWith('[') && rawVal.endsWith(']')) {
+                const inner = rawVal.slice(1, -1);
+                if (inner.includes(':')) {
+                  updatedStruct[secKey] = `[${inner.replace(':', `: Chords ${matchHarm.formatted},`)}]`;
+                } else {
+                  updatedStruct[secKey] = `[${inner}: Chords ${matchHarm.formatted}]`;
+                }
+              } else {
+                updatedStruct[secKey] = `Chords ${matchHarm.formatted}, ${rawVal}`;
+              }
+            }
+          });
+          result.musical_structure = updatedStruct;
+        }
+        result.harmonyBySection = { ...harmonyBySection };
+      }
       result.applied_summary = appliedSummaryItems;
       result.applied_conflicts = detectedConflicts.map(c => c.title);
       setMaestroAnalysis(result);
@@ -1713,6 +1911,15 @@ function App() {
       setError("Falta a API Key no ficheiro .env (VITE_GEMINI_API_KEY)");
       return;
     }
+
+    const filledHarmony = HARMONY_SECTIONS
+      .map(sec => ({ ...sec, chords: parseHarmonyChords(harmonyBySection[sec.id]), formatted: formatHarmonyDisplay(harmonyBySection[sec.id]) }))
+      .filter(sec => sec.chords.length > 0);
+    const hasHarmony = filledHarmony.length > 0;
+    const harmonyKeyEn = musicalKey ? `${musicalKey} ${keyMode === 'MENOR' ? 'minor' : 'major'}` : '';
+    const harmonyStylePrefix = hasHarmony
+      ? `${harmonyKeyEn ? `Key of ${harmonyKeyEn}. ` : ''}${filledHarmony.map(h => `${h.enLabel} chords: ${h.formatted}.`).join(' ')}`
+      : '';
 
     setIsGenerating(true);
     setError(null);
@@ -1964,6 +2171,7 @@ function App() {
     if (!maestroAnalysis) return;
     const newEntry = { 
       ...maestroAnalysis, 
+      harmonyBySection: { ...harmonyBySection },
       id: crypto.randomUUID(), 
       timestamp: new Date().toISOString(),
       isFavorite: false,
@@ -2034,6 +2242,8 @@ function App() {
     setKeyMode('MAIOR');
     setScale('');
     setChordProgression('');
+    setHarmonyBySection({ ...EMPTY_HARMONY });
+    setActiveHarmonySection('verse');
     setGroove('');
     setEmotion('');
     setEssencialPrimaryInst('');
@@ -3574,6 +3784,140 @@ function App() {
                   )}
                </div>
 
+                {/* HARMONIA (MVP TEXTO - SUNO FREE) */}
+                <div className="pt-4 border-t border-white/5">
+                  <button
+                    type="button"
+                    onClick={() => setShowHarmonySection(!showHarmonySection)}
+                    className="w-full flex items-center justify-between p-4 bg-black/40 border border-white/5 rounded-2xl hover:bg-orange-500/10 hover:border-orange-500/30 transition-all group"
+                  >
+                    <div className="flex items-center gap-3">
+                      <Layers className="w-5 h-5 text-orange-500" />
+                      <div className="text-left">
+                        <span className="block text-[10px] font-black text-slate-300 uppercase tracking-widest group-hover:text-orange-500 transition-colors">Harmonia (Acordes por Seção)</span>
+                        <span className="block text-[8px] text-slate-500 mt-0.5">Opcional • Direção harmônica em texto para Suno Free</span>
+                      </div>
+                    </div>
+                    {showHarmonySection ? <ChevronUp className="w-4 h-4 text-slate-500" /> : <ChevronDown className="w-4 h-4 text-slate-500" />}
+                  </button>
+
+                  {showHarmonySection && (
+                    <div className="mt-3 bg-black/40 p-5 rounded-2xl border border-white/5 space-y-4 animate-in fade-in duration-300">
+                      <p className="text-[9.5px] text-slate-300 bg-orange-500/10 border border-orange-500/20 rounded-xl p-3 leading-relaxed">
+                        Os acordes entram no prompt como direção harmônica. O Suno tende a seguir o clima e o tom, mas pode variar os acordes exatos entre gerações.
+                      </p>
+
+                      {/* BOTÕES RÁPIDOS DO TOM TRAVADO */}
+                      <div>
+                        <div className="flex items-center justify-between gap-2 mb-2">
+                          <span className="text-[8.5px] font-black uppercase tracking-widest text-yellow-400">
+                            Acordes rápidos {musicalKey ? `(${musicalKey} ${keyMode})` : '(sem tom travado)'}
+                          </span>
+                          <span className="text-[8px] text-slate-500">
+                            Insere em: <strong className="text-orange-400">{HARMONY_SECTIONS.find(s => s.id === activeHarmonySection)?.label}</strong>
+                          </span>
+                        </div>
+                        {musicalKey ? (
+                          <div className="flex flex-wrap gap-1.5">
+                            {getDiatonicChordsForKey(musicalKey, keyMode).map(chord => (
+                              <button
+                                key={chord}
+                                type="button"
+                                onClick={() => {
+                                  setHarmonyBySection(prev => {
+                                    const current = parseHarmonyChords(prev[activeHarmonySection]);
+                                    return { ...prev, [activeHarmonySection]: [...current, chord].join(' - ') };
+                                  });
+                                }}
+                                className="px-2.5 py-1.5 rounded-lg bg-[#0f0f0f] border border-white/10 hover:bg-orange-500 hover:border-orange-500 hover:text-black text-[10px] font-bold text-slate-200 transition-all cursor-pointer"
+                              >
+                                {chord}
+                              </button>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="text-[9px] text-slate-500 italic">
+                            Trave um Tom no Sistema de Estrutura Musical acima para ver os acordes rápidos do tom.
+                          </p>
+                        )}
+                      </div>
+
+                      {/* CAMPOS POR SEÇÃO */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {HARMONY_SECTIONS.map(sec => {
+                          const rawVal = harmonyBySection[sec.id] || '';
+                          const chords = parseHarmonyChords(rawVal);
+                          const formatted = chords.join(' - ');
+                          const outOfKey = musicalKey ? getOutOfKeyChords(chords, musicalKey, keyMode) : [];
+                          const isActive = activeHarmonySection === sec.id;
+                          return (
+                            <div key={sec.id} className="space-y-1">
+                              <div className="flex items-center justify-between gap-2">
+                                <label className={`text-[9px] font-black uppercase tracking-wider ${isActive ? 'text-orange-400' : 'text-slate-400'}`}>
+                                  {sec.label}
+                                </label>
+                                {formatted && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setHarmonyBySection(prev => ({ ...prev, [sec.id]: '' }))}
+                                    className="text-[8px] text-slate-500 hover:text-red-400 cursor-pointer"
+                                  >
+                                    Limpar
+                                  </button>
+                                )}
+                              </div>
+                              <input
+                                type="text"
+                                value={rawVal}
+                                onFocus={() => setActiveHarmonySection(sec.id)}
+                                onChange={(e) => setHarmonyBySection(prev => ({ ...prev, [sec.id]: e.target.value }))}
+                                onBlur={() => {
+                                  if (rawVal.trim()) {
+                                    setHarmonyBySection(prev => ({ ...prev, [sec.id]: formatHarmonyDisplay(rawVal) }));
+                                  }
+                                }}
+                                placeholder="Ex: A Bm G"
+                                className={`w-full bg-[#0f0f0f] border rounded-xl px-3 py-2 text-xs text-white outline-none transition-all font-mono placeholder:text-slate-600 ${
+                                  outOfKey.length > 0
+                                    ? 'border-amber-400/70 focus:border-amber-400'
+                                    : isActive
+                                      ? 'border-orange-500/70'
+                                      : 'border-white/10 focus:border-orange-500/50'
+                                }`}
+                              />
+                              {formatted && formatted !== rawVal.trim() && (
+                                <p className="text-[8.5px] text-slate-400 font-mono">→ {formatted}</p>
+                              )}
+                              {outOfKey.length > 0 && (
+                                <p className="text-[8.5px] text-amber-300">
+                                  ⚠️ Fora de {musicalKey} {keyMode}: {outOfKey.join(', ')}
+                                </p>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {!showHarmonySection && HARMONY_SECTIONS.some(s => formatHarmonyDisplay(harmonyBySection[s.id])) && (
+                    <div className="flex flex-wrap gap-1.5 mt-3 p-3 bg-black/20 rounded-xl border border-white/5">
+                      {HARMONY_SECTIONS.map(sec => {
+                        const fmt = formatHarmonyDisplay(harmonyBySection[sec.id]);
+                        if (!fmt) return null;
+                        return (
+                          <span key={sec.id} className="text-[8.5px] font-bold px-2 py-1 bg-orange-500/10 text-orange-400 border border-orange-500/20 rounded-lg flex items-center gap-1.5">
+                            <span>{sec.label}: {fmt}</span>
+                            <button type="button" onClick={() => setHarmonyBySection(prev => ({ ...prev, [sec.id]: '' }))} className="hover:text-red-400">
+                              <X className="w-3 h-3" />
+                            </button>
+                          </span>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
                 {/* ORQUESTRADOR AVANÇADO */}
                 <div className="pt-4 border-t border-white/5 space-y-3">
                   {/* BANNER ATIVO GUITAR RIG PRO */}
@@ -5025,7 +5369,13 @@ function App() {
                 </div>
 
                 <button 
-                  onClick={() => { setMaestroAnalysis(p); window.scrollTo({ top: 0, behavior: 'smooth' }); }} 
+                  onClick={() => {
+                    setMaestroAnalysis(p);
+                    if (p.harmonyBySection) {
+                      setHarmonyBySection({ ...EMPTY_HARMONY, ...p.harmonyBySection });
+                    }
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }} 
                   className="w-full py-3 bg-white/5 rounded-2xl text-[10px] font-black uppercase hover:bg-white hover:text-black transition-all"
                 >
                   Abrir no Estúdio
